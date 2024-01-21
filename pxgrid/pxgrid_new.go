@@ -2,11 +2,17 @@ package pxgrid
 
 import (
 	"bytes"
+	"context"
 	"crypto/tls"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"log"
 	"net/http"
+	"time"
+
+	"github.com/einarnn/pxgrid-util-go/stomp"
+	"nhooyr.io/websocket"
 )
 
 type ServiceControlAuth struct {
@@ -26,7 +32,19 @@ type ApiControl struct {
 	node         string
 	peerNode     string
 	accessSecret string
+	tlsConfig    *tls.Config
 	client       *http.Client
+}
+
+type Endpoint struct {
+	apiControl *ApiControl
+	Ws         *websocket.Conn
+	Ticker     *time.Ticker
+}
+
+type EndpointData struct {
+	Content []byte
+	Err     error
 }
 
 // Create a new service control auth object
@@ -89,6 +107,7 @@ func (sc *ServiceControl) NewApiControlForPeerNode(peerNode string) (*ApiControl
 		node:         sc.auth.node,
 		peerNode:     peerNode,
 		accessSecret: response.Secret,
+		tlsConfig:    sc.auth.tlsConfig,
 		client: &http.Client{
 			Transport: &http.Transport{
 				TLSClientConfig: sc.auth.tlsConfig,
@@ -169,4 +188,96 @@ func (ac *ApiControl) ApiRestRequest(url string, request interface{}, response i
 		return err
 	}
 	return nil
+}
+
+func (ac *ApiControl) NewEndpoint() (ep *Endpoint, err error) {
+	return &Endpoint{
+		apiControl: ac,
+	}, nil
+}
+
+// Connect a web socket. Takes the pxGrid control object, the web socket URL
+// to connect to and the access secret. Also registers a "pong" handler.
+func (e *Endpoint) connectWs(wsUrl string /*peerNode string, accessSecret string*/) {
+
+	log.Printf("ws url        = %s", wsUrl)
+	log.Printf("node          = %s", e.apiControl.node)
+	log.Printf("access secret = %s", e.apiControl.accessSecret)
+
+	// create http header with node name and access secret
+	authorization := e.apiControl.node + ":" + e.apiControl.accessSecret
+	encoded_authorization := "Basic " + base64.StdEncoding.EncodeToString([]byte(authorization))
+
+	dialOptions := &websocket.DialOptions{
+		HTTPHeader: http.Header{
+			http.CanonicalHeaderKey("Authorization"): {encoded_authorization},
+		},
+		HTTPClient: &http.Client{
+			Transport: &http.Transport{
+				TLSClientConfig: e.apiControl.tlsConfig,
+			},
+		},
+		Subprotocols: []string{"echo"},
+	}
+	ctx := context.Background()
+	ws, _, err := websocket.Dial(ctx, wsUrl, dialOptions)
+	if err != nil {
+		log.Fatalf("connectWs: %v", err)
+	}
+	e.Ws = ws
+	log.Printf("opened websocket to %s", wsUrl)
+}
+
+func (e *Endpoint) connectStomp() {
+	log.Printf("stomp connect to broker %s", e.apiControl.peerNode)
+	s_connect := stomp.New()
+	s_connect.Command = "CONNECT"
+	s_connect.Headers["accept-version"] = "1.2"
+	s_connect.Headers["host"] = e.apiControl.peerNode
+	var out_connect bytes.Buffer
+	s_connect.Write(&out_connect)
+	wsErrConnect := e.Ws.Write(
+		context.Background(),
+		websocket.MessageBinary,
+		out_connect.Bytes())
+	if wsErrConnect != nil {
+		log.Fatalln(wsErrConnect)
+	}
+	log.Println("stomp connect done!")
+}
+
+func (e *Endpoint) SubscribeTopic(wsUrl string, topic string) {
+	log.Printf("subscribing to %s on %s", topic, wsUrl)
+	e.connectWs(wsUrl)
+	e.connectStomp()
+	s_subscribe := stomp.New()
+	s_subscribe.Command = "SUBSCRIBE"
+	s_subscribe.Headers["destination"] = topic
+	s_subscribe.Headers["id"] = "0"
+	var out_subscribe bytes.Buffer
+	s_subscribe.Write(&out_subscribe)
+	wsErrSubscribe := e.Ws.Write(
+		context.Background(),
+		websocket.MessageBinary,
+		out_subscribe.Bytes())
+	if wsErrSubscribe != nil {
+		log.Fatalln(wsErrSubscribe)
+	}
+	log.Println("subscribe done!")
+}
+
+func (e *Endpoint) Disconnect() {
+	log.Println("closing websocket")
+	disc := stomp.New()
+	disc.Command = "DISCONNECT"
+	var outDisc bytes.Buffer
+	disc.Write(&outDisc)
+	wsErrDisconnect := e.Ws.Write(
+		context.Background(),
+		websocket.MessageBinary,
+		outDisc.Bytes())
+	if wsErrDisconnect != nil {
+		log.Fatalln(wsErrDisconnect)
+	}
+	e.Ws.Close(websocket.StatusGoingAway, "normal close")
 }
