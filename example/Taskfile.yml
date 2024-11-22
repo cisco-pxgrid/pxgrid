@@ -1,0 +1,24 @@
+# https://taskfile.dev
+
+version: '3'
+
+tasks:
+
+  default:
+    deps: [
+      "pxgrid_cli",
+    ]
+
+  pxgrid_cli:
+    summary: |
+      Simple pxGrid CLI tool
+    cmds:
+      - go build -o bin/pxgrid_cli ./app/pxgrid-cli
+    silent: false
+
+  clean:
+    summary: |
+      Clean up compiled stuff
+    cmds:
+      - rm -rf bin
+    silent: false
