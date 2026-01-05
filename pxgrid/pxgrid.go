@@ -176,7 +176,7 @@ func (sc *ServiceControl) sendRestRequest(url string, request interface{}, respo
 }
 
 // Send a simple REST request and decode reply inline to the response
-func (ac *ApiControl) ApiRestRequest(url string, request interface{}, response interface{}) error {
+func (ac *ApiControl) RestRequest(url string, request interface{}, response interface{}) error {
 
 	// log some entry info
 	log.Println("pxgrid.ApiRestRequest")

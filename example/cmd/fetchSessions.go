@@ -34,44 +34,24 @@ var fetchSessionsCmd = &cobra.Command{
 		address, _ := cmd.Flags().GetString("address")
 		node, _ := cmd.Flags().GetString("node")
 		secret, _ := cmd.Flags().GetString("secret")
-		jqscript, _ := cmd.Flags().GetString("jqscript")
-		runFetchSessions(address, node, secret, jqscript)
+		runFetchSessions(address, node, secret)
 	},
 }
 
 func init() {
 	rootCmd.AddCommand(fetchSessionsCmd)
 	addCommonFlags(fetchSessionsCmd)
-	fetchSessionsCmd.Flags().StringP(
-		"jqscript",
-		"j",
-		"",
-		"optionally specify a file containing a jq script to post-process sessions",
-	)
-}
-
-type Session struct {
-	CallingStationId string `json:"callingStationId"`
-	State            string `json:"state"`
-	CtsSecurityGroup string `json:"ctsSecurityGroup"`
-	VirtualNetwork   string `json:"virtualNetwork"`
-	Timestamp        string `json:"timestamp"`
-}
-
-type SessionLookupResponse struct {
-	Sessions []Session `json:"sessions"`
-	Sequence string    `json:"sequence,omitempty"`
 }
 
 type EmptyRequest struct {
 }
 
-func runFetchSessions(address string, node string, secret string, jqscript string) {
+func runFetchSessions(address string, node string, secret string) {
 
-	// log.Printf("ISE host          : %v", address)
-	// log.Printf("pxGrid 2.0 node   : %v", node)
-	// log.Printf("pxGrid 2.0 secret : %v", secret)
-	// log.Printf("jq script file    : %v", jqscript)
+	log.Printf("ISE host          : %v", address)
+	log.Printf("pxGrid 2.0 node   : %v", node)
+	log.Printf("pxGrid 2.0 secret : %v", secret)
+	log.Printf("jq script file    : %v", jqscript)
 
 	// get a service control auth object
 	tlsConfig := &tls.Config{
@@ -103,7 +83,7 @@ func runFetchSessions(address string, node string, secret string, jqscript strin
 	getSessionsUrl := restBaseUrl + "/getSessions"
 	request := &EmptyRequest{}
 	var response interface{}
-	err = apiControl.ApiRestRequest(
+	err = apiControl.RestRequest(
 		getSessionsUrl,
 		request,
 		&response)
@@ -117,21 +97,4 @@ func runFetchSessions(address string, node string, secret string, jqscript strin
 		log.Fatalln(err)
 	}
 	fmt.Println(string(prettyBytes))
-
-	// // do big decode for now but into smaller struct
-	// defer resp.Body.Close()
-	// responseBytes, err := io.ReadAll(resp.Body)
-	// if err != nil {
-	// 	log.Fatalln(err)
-	// }
-	// response := &SessionLookupResponse{}
-	// err = json.Unmarshal(responseBytes, response)
-	// if err != nil {
-	// 	log.Fatalln(err)
-	// }
-	// prettyBytes, err := json.MarshalIndent(response, "", "    ")
-	// if err != nil {
-	// 	log.Fatalln(err)
-	// }
-	// fmt.Println(string(prettyBytes))
 }

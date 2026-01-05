@@ -89,7 +89,7 @@ func runPxApi(config *configParams) {
 	finalUrl := restBaseUrl + "/" + config.api
 	request := &EmptyRequest{}
 	var response interface{}
-	err = apiControl.ApiRestRequest(
+	err = apiControl.RestRequest(
 		finalUrl,
 		request,
 		&response)
