@@ -51,7 +51,7 @@ func runFetchSessions(address string, node string, secret string) {
 	log.Printf("ISE host          : %v", address)
 	log.Printf("pxGrid 2.0 node   : %v", node)
 	log.Printf("pxGrid 2.0 secret : %v", secret)
-	log.Printf("jq script file    : %v", jqscript)
+	// log.Printf("jq script file    : %v", jqscript)
 
 	// get a service control auth object
 	tlsConfig := &tls.Config{

@@ -22,3 +22,7 @@ go.work
 
 # macOS specials
 .DS_Store
+
+# other
+bin/
+

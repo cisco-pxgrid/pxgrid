@@ -15,7 +15,7 @@ limitations under the License.
 */
 package main
 
-import "pxgrid-cli/cmd"
+import "github.com/einarnn/pxgrid-util-go/cmd/pxgrid-cli/cmd"
 
 func main() {
 	cmd.Execute()
