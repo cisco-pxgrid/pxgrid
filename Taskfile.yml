@@ -13,7 +13,7 @@ tasks:
     summary: |
       Simple pxGrid CLI tool
     cmds:
-      - go build -o bin/pxgrid_cli ./cmd/pxgrid-cli
+      - go build -o bin/pxgrid-cli ./cmd/pxgrid-cli
     silent: false
 
   clean:
