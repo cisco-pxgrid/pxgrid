@@ -517,7 +517,10 @@ func TestSubscribeAllDedup(t *testing.T) {
 		t.Errorf("duplicate printed %d times:\n%s", n, out.String())
 	}
 	waitFor(t, func() bool { return strings.Contains(errb.String(), "duplicate session event") }, "duplicate log")
-	_ = stop()
+	// Broker 2 failed to connect, so even an interrupted run must report failure.
+	if err := stop(); err == nil || !strings.Contains(err.Error(), "ise-pubsub-ise-2") {
+		t.Errorf("partial broker failure hidden: err = %v", err)
+	}
 }
 
 func TestSubscribeConnectOnly(t *testing.T) {

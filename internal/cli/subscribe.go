@@ -105,15 +105,21 @@ func (a *app) runSubscribe(ctx context.Context, o subscribeOpts) error {
 	errs := make([]error, len(brokers))
 	for i, b := range brokers {
 		wg.Go(func() {
-			errs[i] = a.subscribeBroker(ctx, c, b, topic, o, handle)
-			if errs[i] != nil && len(brokers) > 1 {
-				a.log.Error("subscription ended", "broker", b.NodeName, "err", errs[i])
+			if err := a.subscribeBroker(ctx, c, b, topic, o, handle); err != nil {
+				errs[i] = fmt.Errorf("broker %s: %w", b.NodeName, err)
+				if len(brokers) > 1 {
+					a.log.Error("subscription ended", "broker", b.NodeName, "err", err)
+				}
 			}
 		})
 	}
 	wg.Wait()
-	if ctx.Err() != nil {
-		return nil // interrupted: clean exit
+	// Errors caused by the interrupt itself are not failures, but a broker
+	// that failed earlier still makes the run fail.
+	for i, err := range errs {
+		if ctx.Err() != nil && errors.Is(err, context.Canceled) {
+			errs[i] = nil
+		}
 	}
 	return errors.Join(errs...)
 }
@@ -148,7 +154,7 @@ func (a *app) subscribeBroker(ctx context.Context, c *pxgrid.Client, b pxgrid.Br
 			if ctx.Err() != nil {
 				return nil
 			}
-			return fmt.Errorf("broker %s: %w", b.NodeName, err)
+			return err
 		}
 		a.log.Debug("message received", "broker", b.NodeName, "bytes", len(f.Body))
 		handle(b, f)

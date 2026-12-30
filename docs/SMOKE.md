@@ -56,6 +56,7 @@ verified, with no `--insecure`.
 | R13, R16 | ✅ Subscribe and connect-only work; Ctrl-C exits 0. |
 | R14 | ⚠️ SUBSCRIBE with an escaped `:` in `filter` is accepted, but **not proven applied**: ISE ignores `filter` on custom topics, and sessionTopic had no events. Rerun while authenticating a client. |
 | R15 | ✅ `--all --dedup` subscribes on all 3 brokers. |
+| R15b | ✅ (after fix) With a CA file that trusts only ise-01's leaf, `--all` fails TLS on ise-03/04. It used to exit 0 on Ctrl-C regardless; it now exits 1 and names each failed broker. Trust the ISE internal CA chain, not one node's leaf. |
 | R17 | ✅ 0 password occurrences in `-v` output; `AccessSecret` appears only as a URL. |
 | M1/M2 | ✅ (partial) Policy create/list/delete work. Apply/clear on a dummy MAC returns ISE's 404 "No existing association for MAC address" as a clean error; apply-bulk reports per-MAC failures and exits 1. A real apply needs an endpoint known to ISE. |
 | M3 | ✅ Register, publish 6, subscriber receives every message sent after it subscribed; service unregistered on exit. |
