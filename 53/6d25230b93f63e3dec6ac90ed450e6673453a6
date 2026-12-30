@@ -1,0 +1,24 @@
+stomp/stomp.go
+  s_ff9266d4d6afa9::t_816e95b7f42b78 168-169
+  s_ff9266d4d6afa9::t_42f0672bdc4680 51
+  s_ff9266d4d6afa9::t_1fb0e82cd4fdac 1-3,8-10,14-36,38-50,52-53,56-63,66-72,74-105,107-110,113-125,127-129,131-133,138-167,170-174,176-213,215
+stomp/stomp_test.go
+  s_ff9266d4d6afa9::t_7bb2c0c4051cc4 1-145,147-171
+  s_ff9266d4d6afa9::t_42f0672bdc4680 146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "536d25230b93f63e3dec6ac90ed450e6673453a6",
+  "prompts": {},
+  "sessions": {
+    "s_ff9266d4d6afa9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7050e39b-6e56-4f30-a08a-48a7c3949310",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
