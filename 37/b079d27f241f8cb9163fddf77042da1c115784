@@ -1,0 +1,23 @@
+internal/cli/subscribe.go
+  s_ff9266d4d6afa9::t_d9add235e16c05 108-112,117-122,157
+docs/SMOKE.md
+  s_ff9266d4d6afa9::t_8b12eeab2d910e 59
+internal/cli/cli_test.go
+  s_ff9266d4d6afa9::t_b8d3d635a5217d 520-523
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "37b079d27f241f8cb9163fddf77042da1c115784",
+  "prompts": {},
+  "sessions": {
+    "s_ff9266d4d6afa9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7050e39b-6e56-4f30-a08a-48a7c3949310",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
