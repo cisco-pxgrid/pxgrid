@@ -1,81 +1,171 @@
 # pxgrid-util-go
 
-Simple library for working in Go with Cisco ISE's pxGrid integration technology. pxGrid itself is documented in various locations:
+Go library and CLI (`pxgridctl`) for Cisco ISE pxGrid 2.0, with functional parity with
+[cisco-pxgrid/python-advanced-examples](https://github.com/cisco-pxgrid/python-advanced-examples).
 
-- https://www.cisco.com/c/en/us/products/security/pxgrid.html
+pxGrid docs:
+
 - https://developer.cisco.com/site/pxgrid/
 - https://github.com/cisco-pxgrid/pxgrid-rest-ws/wiki
 
-Sample code and utilities, not just in Go, can be found at:
+## Packages
 
-- https://github.com/cisco-pxgrid/pxgrid-rest-ws
-- https://github.com/cisco-pxgrid/python-advanced-examples
+| Package | Purpose |
+|---|---|
+| `pxgrid` | Control-plane client: account activation/creation, service lookup/registration, access secrets, service REST queries, pubsub topic/broker discovery, TLS config (incl. encrypted PKCS#8 client keys), JMESPath filter validation |
+| `pubsub` | STOMP-over-websocket client for pxGrid pubsub: connect, subscribe (with filter), send, keepalive |
+| `stomp` | STOMP 1.2 frame codec |
 
-## Getting Started
+```go
+c, err := pxgrid.NewClient(pxgrid.Config{
+	Hosts:    []string{"ise.example.com"},
+	NodeName: "my-client",
+	Password: os.Getenv("PXGRID_PASSWORD"),
+})
+if err != nil { ... }
+if err := c.WaitForActivation(ctx, time.Minute); err != nil { ... }
 
-1. Ensure you have Go 1.25 installed:
+svc, err := c.LookupFirst(ctx, "com.cisco.ise.session")
+var sessions json.RawMessage
+err = c.Query(ctx, svc, "getSessions", pxgrid.QueryRequest{}, &sessions)
+
+topic, err := c.LookupTopic(ctx, "com.cisco.ise.session", "sessionTopic")
+brokers, err := c.Brokers(ctx, topic.PubSubService)
+conn, err := c.DialBroker(ctx, brokers[0], pubsub.Options{})
+defer func() {
+	// Bound the wait for the broker's DISCONNECT receipt.
+	dctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+	defer cancel()
+	_ = conn.Disconnect(dctx)
+}()
+_, err = conn.Subscribe(ctx, topic.Destination, nil)
+for {
+	msg, err := conn.Read(ctx)
+	if err != nil { break }
+	fmt.Println(string(msg.Body))
+}
+```
+
+## Building
+
+Requires Go 1.27+ and, optionally, [Task](https://taskfile.dev).
 
 ```
-$ go version
-go version go1.25.5 darwin/arm64
+task            # build bin/pxgridctl
+task test       # race-enabled tests
+task lint       # golangci-lint
+task vuln       # govulncheck
+task check      # everything CI runs (except cross-builds)
 ```
 
-2. Ensure you have "task" installed:
+Without Task: `go build -o bin/pxgridctl ./cmd/pxgridctl`.
+
+## `pxgridctl`
+
+JSON goes to stdout (pretty-printed, sorted keys), so you can pipe it into `jq`.
+Logs go to stderr, and `-v` turns on debug logging. Secrets are never logged.
+
+### Connection options
+
+Every global flag has an environment variable. Use the variables for secrets,
+because command-line flags are visible in `ps` and in shell history.
+
+| Flag | Env | |
+|---|---|---|
+| `-a, --host` | `PXGRID_HOSTS` | controller host(s); repeat or comma-separate for failover |
+| `--port` | `PXGRID_PORT` | default 8910 |
+| `-n, --node` | `PXGRID_NODE` | client node name |
+| `-w, --password` | `PXGRID_PASSWORD` | node password (password auth) |
+| `-d, --description` | `PXGRID_DESCRIPTION` | sent on activation |
+| `-c, --client-cert` | `PXGRID_CLIENT_CERT` | client cert chain PEM (cert auth) |
+| `-k, --client-key` | `PXGRID_CLIENT_KEY` | client key PEM; PKCS#1, SEC 1, PKCS#8, encrypted PKCS#8 |
+| `-p, --client-key-password` | `PXGRID_CLIENT_KEY_PASSWORD` | for encrypted keys |
+| `-s, --server-cert` | `PXGRID_SERVER_CERT` | extra CA/server certs to trust |
+| `--insecure` | `PXGRID_INSECURE` | skip server cert verification (labs only) |
+| `--discovery-override` | `PXGRID_DISCOVERY_OVERRIDE` | replace host in discovered URLs (labs without DNS) |
+| `--timeout` | `PXGRID_TIMEOUT` | per-request timeout, default 10s |
+| `--activation-retry` | `PXGRID_ACTIVATION_RETRY` | poll interval while awaiting approval, default 1m |
+
+Server certificates are **verified by default**. If ISE uses a private CA,
+pass that CA with `-s`. `--insecure` turns verification off.
+
+Before every operation the account is activated. If the account is waiting for
+approval in ISE, `pxgridctl` logs that and retries until an admin approves it
+or you press Ctrl-C.
 
 ```
-# linux
-sudo snap install task
-
-# macOS
-brew install go-task
+export PXGRID_HOSTS=ise.example.com PXGRID_NODE=my-client PXGRID_PASSWORD=...
+export PXGRID_SERVER_CERT=~/ise-ca.pem
 ```
 
-3. From repository top-level directory, compile `pxgrid-cli`:
+### Commands
+
+| Command | pxGrid service / API | Python equivalent |
+|---|---|---|
+| `account create --ers-user U` (`$PXGRID_ERS_PASSWORD`, `--ers-port`, default 443) | `AccountCreate`, `AccountActivate`, ERS approve | `create-new-pxgrid-account` |
+| `services list [--lookup]` | `ServiceLookup` | `px-subscribe --services` |
+| `services lookup NAME` | `ServiceLookup` | `px-subscribe --service-details` |
+| `call --service S --api A [--data JSON\|@file\|-]` | any | — |
+| `session list [--start-timestamp T] [--filter F]` | `session/getSessions` | `session-query-all` |
+| `session by-ip IP` | `session/getSessionByIpAddress` | `session-query-by-ip` |
+| `session user-groups` | `session/getUserGroups` | `user-groups-query` |
+| `endpoint list --created-since T \| --updated-since T` | `endpoint/getEndpoints` | `endpoint-query-all` |
+| `trustsec sgts \| sgacls \| matrix` | `config.trustsec/getSecurityGroups` … | `sgts-` / `sgacls-` / `matrix-query-all` |
+| `profiler profiles` | `config.profiler/getProfiles` | `profiles-query-all` |
+| `sxp bindings [--filter F]` | `sxp/getBindings` | `sxp-query-bindings` |
+| `system health \| performance` | `system/getHealths`, `getPerformances` | `system-query-all` |
+| `anc policies \| endpoints \| get \| apply \| clear \| create-policy \| delete-policy` | `config.anc/*` | `anc-policy` |
+| `anc apply-bulk --file F --policy P [--workers 20]` | `config.anc/applyEndpointByMacAddress` | `anc-policy --apply-anc-policy-by-mac-bulk` |
+| `subscribe --service S --topic T [--filter F] [--all] [--connect-only] [--dedup]` | pubsub | `px-subscribe` |
+| `publish --service S --topic T [--interval] [--count]` | `ServiceRegister` + pubsub | `px-publish` |
+
+`--filter` takes a JMESPath expression that ISE evaluates (ISE 3.3+). It is
+syntax-checked locally first; `--no-validate-filter` skips that check.
+
+### Examples
 
 ```
-$ task
-task: [pxgrid_cli] go build -o bin/pxgrid-cli ./cmd/pxgrid-cli
+# MACs of started sessions
+pxgridctl session list | jq '[.sessions[] | select(.state == "STARTED") | .macAddress]'
+
+# Only started sessions, filtered by ISE
+pxgridctl session list --filter "sessions[?state == 'STARTED']"
+
+# Follow session events from every broker, printing each event once
+pxgridctl subscribe --service com.cisco.ise.session --topic sessionTopic --all --dedup
+
+# Quarantine an endpoint, then clear it
+pxgridctl anc apply --mac 02:42:0A:14:04:23 --policy QUARANTINE_POLICY
+pxgridctl anc clear --mac 02:42:0A:14:04:23
+
+# Create a password-based node (needs ISE admin with ERS rights)
+PXGRID_ERS_PASSWORD=... pxgridctl -a ise.example.com -n my-client account create --ers-user admin
 ```
 
-## Running `pxgrid-cli`
+Password-based accounts must be enabled in ISE under Administration → pxGrid
+Services → Settings.
 
-Today the `pxgrid-cli` app only supports pxGrid connections authenticated by nodename + shared secret. The Python package `pxgrid-util` has a script, `create-new-pxgrid-account`, that allows an ISE admin user to allocate a new node and get a shared secret. Please remember to enable password-based accounts for pxGrid in ISE.
+## Generating a pxGrid client certificate in ISE
 
-### Listen to "sessionTopic"
+1. Administration → pxGrid Services → Client Management → Certificates.
+2. Choose **Generate a single certificate (without a certificate signing request)**.
+3. Fill in a Common Name. For the format, choose **PEM, key in PKCS8 PEM format
+   (including certificate chain)**, and set a password.
+4. Unzip the download. Then:
 
 ```
-$ task
-task: [pxgrid_cli] go build -o bin/pxgrid-cli ./cmd/pxgrid-cli
-$ ./bin/pxgrid-cli subscribeTopic -a 192.168.1.8 -n ******* -s **************** --service com.cisco.ise.session --topic sessionTopic
-2026/01/06 12:18:29 ISE host          : 192.168.1.8
-2026/01/06 12:18:29 pxGrid 2.0 node   : *******
-2026/01/06 12:18:29 pxGrid 2.0 secret : ****************
-2026/01/06 12:18:29 Service           : com.cisco.ise.session
-2026/01/06 12:18:29 Topic             : sessionTopic
-2026/01/06 12:18:29 pxgrid.sendRestRequest
-2026/01/06 12:18:29   URL     : https://192.168.1.8:8910/pxgrid/control/ServiceLookup
-2026/01/06 12:18:29   Address : 192.168.1.8
-2026/01/06 12:18:29   Auth    : &{******* **************** 0x140001781e0}
-2026/01/06 12:18:29 pxgrid.sendRestRequest
-2026/01/06 12:18:29   URL     : https://192.168.1.8:8910/pxgrid/control/ServiceLookup
-2026/01/06 12:18:29   Address : 192.168.1.8
-2026/01/06 12:18:29   Auth    : &{******* **************** 0x140001781e0}
-2026/01/06 12:18:29 pxgrid.sendRestRequest
-2026/01/06 12:18:29   URL     : https://192.168.1.8:8910/pxgrid/control/AccessSecret
-2026/01/06 12:18:29   Address : 192.168.1.8
-2026/01/06 12:18:29   Auth    : &{******* **************** 0x140001781e0}
-2026/01/06 12:18:29 subscribing to /topic/com.cisco.ise.session on wss://ise-03.hareshaw.net:8910/pxgrid/ise/pubsub
-2026/01/06 12:18:29 ws url        = wss://ise-03.hareshaw.net:8910/pxgrid/ise/pubsub
-2026/01/06 12:18:29 node          = *******
-2026/01/06 12:18:29 access secret = ****************
-2026/01/06 12:18:29 opened websocket to wss://ise-03.hareshaw.net:8910/pxgrid/ise/pubsub
-2026/01/06 12:18:29 stomp connect to broker ~ise-pubsub-ise-03
-2026/01/06 12:18:29 stomp connect done!
-2026/01/06 12:18:29 subscribe done!
-2026/01/06 12:18:29 created listener & data printer
-2026/01/06 12:18:29 Press <Ctrl-c> to disconnect!
-2026/01/06 12:18:29 listening...
-2026/01/06 12:18:29 listener: blocking read
-2026/01/06 12:18:29 listener: content = []
-2026/01/06 12:18:29 listener: blocking read
+pxgridctl -a ise.example.com -n CN \
+  -c CN_.cer -k CN_.key -p 'key password' -s ise-ca-chain.cer \
+  services list --lookup
 ```
+
+## Development
+
+CI (`.github/workflows/ci.yml`) runs on every push and pull request. It runs
+`go mod tidy -diff`, gofmt, vet, golangci-lint, race tests with coverage, a
+STOMP fuzz pass, govulncheck, and cross-builds for linux/darwin/windows on
+amd64 and arm64.
+
+All tests run against `internal/fakeise`, an in-process fake of the pxGrid
+control plane, the REST APIs, ERS, and the STOMP broker. See
+[docs/SMOKE.md](docs/SMOKE.md) for the manual checklist against a real ISE.
