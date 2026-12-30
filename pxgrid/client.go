@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -318,12 +319,13 @@ type HTTPError struct {
 	Method     string
 	URL        string
 	StatusCode int
-	Status     string
-	Body       string // first 512 bytes
+	// Body is the first 512 bytes of a non-HTML reply. HTML error pages
+	// (ISE's Tomcat default) are dropped as noise.
+	Body string
 }
 
 func (e *HTTPError) Error() string {
-	msg := fmt.Sprintf("pxgrid: %s %s: %s", e.Method, e.URL, e.Status)
+	msg := fmt.Sprintf("pxgrid: %s %s: %d %s", e.Method, e.URL, e.StatusCode, http.StatusText(e.StatusCode))
 	if e.Body != "" {
 		msg += ": " + e.Body
 	}
@@ -369,12 +371,11 @@ func doJSON(ctx context.Context, hc *http.Client, log *slog.Logger, method, u, u
 	log.DebugContext(ctx, "response", "url", u, "status", hresp.StatusCode, "bytes", len(data))
 
 	if hresp.StatusCode < 200 || hresp.StatusCode > 299 {
-		snippet := data
-		if len(snippet) > 512 {
-			snippet = snippet[:512]
+		herr := &HTTPError{Method: method, URL: u, StatusCode: hresp.StatusCode}
+		if !strings.Contains(hresp.Header.Get("Content-Type"), "html") {
+			herr.Body = string(bytes.TrimSpace(data[:min(len(data), 512)]))
 		}
-		return &HTTPError{Method: method, URL: u, StatusCode: hresp.StatusCode, Status: hresp.Status,
-			Body: string(bytes.TrimSpace(snippet))}
+		return herr
 	}
 	if resp == nil || len(bytes.TrimSpace(data)) == 0 {
 		return nil

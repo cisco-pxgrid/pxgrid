@@ -249,3 +249,26 @@ Plus `.github/dependabot.yml` for `gomod` and `github-actions`, weekly.
   smoke test runs against it. Read-only calls are run freely; anything that
   mutates ISE state (ANC apply/clear on a dummy MAC, custom service
   register/publish) is confirmed with the owner first.
+
+---
+
+## 8. Status (2026-12-30)
+
+| Step | State |
+|---|---|
+| 1 Toolchain + deps | ✅ |
+| 2 CI | ✅ written; **not yet run on GitHub** (branch not pushed) |
+| 3 stomp | ✅ 98.9% coverage, fuzzed |
+| 4 fakeise | ✅ |
+| 5 pxgrid | ✅ 83% coverage |
+| 6 pubsub | ✅ 84% coverage |
+| 7 pxgridctl | ✅ 90% coverage |
+| 8 Docs | ✅ README, Taskfile, docs/SMOKE.md |
+| 9 Live smoke | ⏳ blocked on lab node credentials |
+
+Lab notes from an unauthenticated probe of 192.168.1.8:
+- The ISE system cert is issued by ISE's internal CA, with SAN `DNS:ise-01.hareshaw.net`
+  only. Verified TLS works with `-a ise-01.hareshaw.net -s <ISE CA chain>`, but not
+  by IP. `--insecure` is not needed.
+- ISE replies 401 with an empty reason phrase and a Tomcat HTML page. HTTPError
+  now formats the status itself and drops HTML bodies.

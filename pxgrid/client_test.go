@@ -83,6 +83,9 @@ func TestBadPasswordIsHTTPError(t *testing.T) {
 	if strings.Contains(err.Error(), "wrong") {
 		t.Error("error message leaks the password")
 	}
+	if herr.Body != "" || !strings.HasSuffix(err.Error(), "401 Unauthorized") {
+		t.Errorf("HTML error page not suppressed: %q", err.Error())
+	}
 }
 
 func TestServiceLookup(t *testing.T) {

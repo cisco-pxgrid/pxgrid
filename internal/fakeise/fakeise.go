@@ -319,7 +319,10 @@ func (s *Server) control(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if _, ok := s.nodeAuth(r); !ok {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		// ISE answers with a Tomcat HTML error page.
+		w.Header().Set("Content-Type", "text/html;charset=utf-8")
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = io.WriteString(w, "<!doctype html><html><body><h1>HTTP Status 401 – Unauthorized</h1></body></html>")
 		return
 	}
 	s.mu.Lock()
