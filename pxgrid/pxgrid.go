@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/einarnn/pxgrid-util-go/stomp"
-	"nhooyr.io/websocket"
+	"github.com/coder/websocket"
 )
 
 type ServiceLookupRequest struct {

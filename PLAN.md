@@ -20,7 +20,7 @@ go1.27.5). CI gates every push and PR.
 | `ServiceRegister` / `Reregister` / `Unregister` | missing | add |
 | `AccessSecret` | ✅ (hidden in `NewApiControlForPeerNode`) | expose, cache per peer node |
 | Generic REST `query()` to a service's `restBaseUrl` | ✅ `RestRequest` | rework: `Client.Query(ctx, svc, api, req, resp)` |
-| `AccountCreate` + `AccountActivate` + ERS approve (`create_account_config`) | missing | add `account` helpers (ERS on :9060) |
+| `AccountCreate` + `AccountActivate` + ERS approve (`create_account_config`) | missing | add `account` helpers (ERS on **:443** by default, `--ers-port` to override; Python uses :9060) |
 | Multiple controller hostnames, `--port` | hardcoded `:8910`, single host | `Config.Hosts []string`, `Config.Port`, try hosts in order on connection failure |
 | Client cert/key (+ key password), server CA file, `--insecure` | **always `InsecureSkipVerify: true`** | proper `tls.Config` builder; verify by default |
 | `--discovery-override` (rewrite discovered URL host) | missing | add `Config.DiscoveryOverride`, applied to REST + WS URLs |
@@ -132,7 +132,7 @@ pxgrid/            control-plane client
   client.go        NewClient; AccountActivate; WaitForActivation; ServiceLookup;
                    ServiceRegister/Reregister/Unregister; AccessSecret (cached);
                    Query(ctx, Service, api, req, resp) — status-checked, empty-body tolerant
-  account.go       CreateAccount(ctx, ...) — AccountCreate → AccountActivate → ERS approve
+  account.go       CreateAccount(ctx, ...) — AccountCreate → AccountActivate → ERS approve (port 443 default)
   filter.go        ValidateFilter(string) error; QueryPayload helpers
   errors.go        *HTTPError{StatusCode, Body} usable with errors.As
 stomp/             STOMP 1.2 frame Marshal/Unmarshal w/ escaping, ordered headers
@@ -238,7 +238,10 @@ Plus `.github/dependabot.yml` for `gomod` and `github-actions`, weekly.
   tree per §1.2. Old camelCase commands removed, no aliases.
 - **D2 TLS:** verify server certs by default; `--insecure` to skip.
 - **D3 Keys:** encrypted PKCS#8 client keys supported via `github.com/youmark/pkcs8`
-  (unencrypted PKCS#1/PKCS#8/EC via stdlib).
+  (unencrypted PKCS#1/PKCS#8/EC via stdlib). The module has no tagged releases;
+  pinned to `9cfb1fd311db` (2026-12-29), reviewed: adds IV/ciphertext length
+  checks that turn malformed-key panics into errors, plus CI-only changes.
+- **D8 ERS:** ERS API calls (account approval) use port **443** by default.
 - **D4 Config:** `viper` dropped; flags with `PXGRID_*` env var defaults.
 - **D5 API:** replaced outright, no backwards compatibility.
 - **D6 Releases:** not now (later: GoReleaser on tags).
