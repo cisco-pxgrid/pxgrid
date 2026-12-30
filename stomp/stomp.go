@@ -1,65 +1,216 @@
+// Package stomp encodes and decodes STOMP 1.2 frames as used by the pxGrid
+// pubsub service. It only deals with frames; transport is the caller's
+// problem (see package pubsub).
 package stomp
 
 import (
-	"bufio"
 	"bytes"
+	"errors"
+	"fmt"
+	"strconv"
 	"strings"
 )
 
-type Stomp struct {
-	Headers map[string]string
+// Common STOMP commands.
+const (
+	CmdConnect     = "CONNECT"
+	CmdConnected   = "CONNECTED"
+	CmdSend        = "SEND"
+	CmdSubscribe   = "SUBSCRIBE"
+	CmdUnsubscribe = "UNSUBSCRIBE"
+	CmdDisconnect  = "DISCONNECT"
+	CmdMessage     = "MESSAGE"
+	CmdReceipt     = "RECEIPT"
+	CmdError       = "ERROR"
+)
+
+// Header is a single STOMP header.
+type Header struct {
+	Key   string
+	Value string
+}
+
+// Frame is a STOMP frame. Headers keep wire order; when a key repeats, the
+// first occurrence is the one that counts (STOMP 1.2 §"Repeated Header
+// Entries").
+type Frame struct {
 	Command string
-	Content []byte
+	Headers []Header
+	Body    []byte
 }
 
-func New() (s *Stomp) {
-	s = &Stomp{}
-	s.Headers = make(map[string]string)
-	return
+// New returns a frame with the given command and headers, given as
+// alternating key, value pairs. It panics on an odd number of strings, which
+// is a programming error.
+func New(command string, kv ...string) *Frame {
+	if len(kv)%2 != 0 {
+		panic("stomp.New: odd number of header key/value strings")
+	}
+	f := &Frame{Command: command}
+	for i := 0; i < len(kv); i += 2 {
+		f.Set(kv[i], kv[i+1]) //nolint:gosec // G602: len(kv) is even, checked above
+	}
+	return f
 }
 
-func (s *Stomp) Write(out *bytes.Buffer) {
-	out.Write([]byte(s.Command))
-	out.Write([]byte("\n"))
-	for key, value := range s.Headers {
-		out.Write([]byte(key))
-		out.Write([]byte(":"))
-		out.Write([]byte(value))
-		out.Write([]byte("\n"))
-	}
-	out.Write([]byte("\n"))
-	if s.Content != nil {
-		out.Write(s.Content)
-	}
-	out.Write([]byte{0})
-}
-
-func (s *Stomp) Parse(reader *bytes.Reader) error {
-	buf := bufio.NewReader(reader)
-	line, _, err := buf.ReadLine()
-	if err != nil {
-		return err
-	}
-	s.Command = string(line)
-	// log.Printf("stomp: command = %s", s.Command)
-	for {
-		lineBytes, _, err := buf.ReadLine()
-		if err != nil {
-			return err
+// Get returns the first value for key and whether it was present.
+func (f *Frame) Get(key string) (string, bool) {
+	for _, h := range f.Headers {
+		if h.Key == key {
+			return h.Value, true
 		}
-		line := string(lineBytes)
+	}
+	return "", false
+}
+
+// Set replaces the first value for key, or appends the header if absent.
+func (f *Frame) Set(key, value string) {
+	for i := range f.Headers {
+		if f.Headers[i].Key == key {
+			f.Headers[i].Value = value
+			return
+		}
+	}
+	f.Headers = append(f.Headers, Header{Key: key, Value: value})
+}
+
+// escapes reports whether header escaping applies to the command. STOMP 1.2
+// exempts CONNECT and CONNECTED frames.
+func escapes(command string) bool {
+	return command != CmdConnect && command != CmdConnected
+}
+
+var (
+	escaper   = strings.NewReplacer(`\`, `\\`, "\r", `\r`, "\n", `\n`, ":", `\c`)
+	errNoNull = errors.New("stomp: frame not NUL-terminated")
+)
+
+// Marshal encodes the frame. It does not add a content-length header; set
+// one explicitly if the body may contain NUL bytes.
+func (f *Frame) Marshal() []byte {
+	var b bytes.Buffer
+	b.WriteString(f.Command)
+	b.WriteByte('\n')
+	esc := escapes(f.Command)
+	for _, h := range f.Headers {
+		if esc {
+			b.WriteString(escaper.Replace(h.Key))
+			b.WriteByte(':')
+			b.WriteString(escaper.Replace(h.Value))
+		} else {
+			b.WriteString(h.Key)
+			b.WriteByte(':')
+			b.WriteString(h.Value)
+		}
+		b.WriteByte('\n')
+	}
+	b.WriteByte('\n')
+	b.Write(f.Body)
+	b.WriteByte(0)
+	return b.Bytes()
+}
+
+// Unmarshal decodes a single frame from data. Leading EOLs (heart-beats) are
+// skipped; anything after the terminating NUL other than EOLs is an error.
+// A data slice that is nothing but EOLs (a bare heart-beat) yields a frame
+// with an empty Command.
+func Unmarshal(data []byte) (*Frame, error) {
+	data = bytes.TrimLeft(data, "\r\n")
+	if len(data) == 0 {
+		return &Frame{}, nil
+	}
+
+	line, rest, ok := cutLine(data)
+	if !ok {
+		return nil, errors.New("stomp: truncated frame: no command line")
+	}
+	f := &Frame{Command: line}
+
+	esc := escapes(f.Command)
+	for {
+		line, rest, ok = cutLine(rest)
+		if !ok {
+			return nil, errors.New("stomp: truncated frame: unterminated headers")
+		}
 		if line == "" {
 			break
 		}
-		arr := strings.SplitN(line, ":", 2)
-		// log.Printf("stomp: header %s = %s", arr[0], arr[1])
-		s.Headers[arr[0]] = arr[1]
+		k, v, found := strings.Cut(line, ":")
+		if !found {
+			return nil, fmt.Errorf("stomp: malformed header line %q", line)
+		}
+		if esc {
+			var err error
+			if k, err = unescape(k); err != nil {
+				return nil, err
+			}
+			if v, err = unescape(v); err != nil {
+				return nil, err
+			}
+		}
+		f.Headers = append(f.Headers, Header{Key: k, Value: v})
 	}
-	b, err := buf.ReadBytes(0)
-	if err != nil {
-		return err
+
+	var trailer []byte
+	if cl, ok := f.Get("content-length"); ok {
+		n, err := strconv.Atoi(cl)
+		if err != nil || n < 0 {
+			return nil, fmt.Errorf("stomp: invalid content-length %q", cl)
+		}
+		if len(rest) < n+1 {
+			return nil, fmt.Errorf("stomp: body shorter than content-length %d", n)
+		}
+		if rest[n] != 0 {
+			return nil, errNoNull
+		}
+		f.Body, trailer = rest[:n], rest[n+1:]
+	} else {
+		var found bool
+		if f.Body, trailer, found = bytes.Cut(rest, []byte{0}); !found {
+			return nil, errNoNull
+		}
 	}
-	// strip ending zero byte
-	s.Content = b[:len(b)-1]
-	return nil
+	if len(bytes.TrimLeft(trailer, "\r\n")) != 0 {
+		return nil, errors.New("stomp: trailing data after frame")
+	}
+	return f, nil
+}
+
+// cutLine splits off one EOL-terminated line (LF or CRLF).
+func cutLine(b []byte) (line string, rest []byte, ok bool) {
+	i := bytes.IndexByte(b, '\n')
+	if i < 0 {
+		return "", b, false
+	}
+	return string(bytes.TrimSuffix(b[:i], []byte{'\r'})), b[i+1:], true
+}
+
+func unescape(s string) (string, error) {
+	if !strings.Contains(s, `\`) {
+		return s, nil
+	}
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		if s[i] != '\\' {
+			b.WriteByte(s[i])
+			continue
+		}
+		i++
+		if i == len(s) {
+			return "", fmt.Errorf("stomp: dangling escape in %q", s)
+		}
+		switch s[i] {
+		case 'r':
+			b.WriteByte('\r')
+		case 'n':
+			b.WriteByte('\n')
+		case 'c':
+			b.WriteByte(':')
+		case '\\':
+			b.WriteByte('\\')
+		default:
+			return "", fmt.Errorf("stomp: invalid escape \\%c in %q", s[i], s)
+		}
+	}
+	return b.String(), nil
 }
