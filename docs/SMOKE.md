@@ -42,3 +42,27 @@ task build
 | M2 | `bin/pxgridctl anc clear --mac 02:00:00:00:00:01` | policy removed |
 | M3 | `bin/pxgridctl publish --service com.example.pxgridctl --topic testTopic --count 3` and a parallel `subscribe --service com.example.pxgridctl --topic testTopic` | subscriber prints 3 messages; service gone from `services lookup` afterwards |
 | M4 | `PXGRID_ERS_PASSWORD=... bin/pxgridctl -n smoke-test-node account create --ers-user <admin>` | node name and password printed; node shows as approved in ISE (delete it afterwards) |
+
+## Last run: 2026-12-30, lab ISE (3 nodes: ise-01/03/04, 3 pubsub brokers)
+
+Connection: `-a ise-01.hareshaw.net -s <ISE internal CA chain>`. TLS is fully
+verified, with no `--insecure`.
+
+| # | Result |
+|---|---|
+| R1–R3, R6–R12 | ✅ All return JSON. The lab is idle (0 sessions, 0 endpoints). |
+| R4 | ✅ REST filter accepted. |
+| R5 | ⏭ No active session to look up. |
+| R13, R16 | ✅ Subscribe and connect-only work; Ctrl-C exits 0. |
+| R14 | ⚠️ SUBSCRIBE with an escaped `:` in `filter` is accepted, but **not proven applied**: ISE ignores `filter` on custom topics, and sessionTopic had no events. Rerun while authenticating a client. |
+| R15 | ✅ `--all --dedup` subscribes on all 3 brokers. |
+| R17 | ✅ 0 password occurrences in `-v` output; `AccessSecret` appears only as a URL. |
+| M1/M2 | ✅ (partial) Policy create/list/delete work. Apply/clear on a dummy MAC returns ISE's 404 "No existing association for MAC address" as a clean error; apply-bulk reports per-MAC failures and exits 1. A real apply needs an endpoint known to ISE. |
+| M3 | ✅ Register, publish 6, subscriber receives every message sent after it subscribed; service unregistered on exit. |
+| M4 | ⏭ Needs ERS admin credentials. |
+
+Parity with Python `pxgrid-util` 0.8.0 on the same ISE, after `jq -S` normalisation:
+these were identical: sgts, sgacls, matrix, profiles (156 KB), user-groups, sessions
+(with and without filter), anc policies/endpoints, endpoints, and service details
+(Python wraps the result in `{"services": …}`). SXP bindings were identical as a set;
+ISE varies the order of duplicate-prefix bindings between calls.

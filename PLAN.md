@@ -220,8 +220,11 @@ Plus `.github/dependabot.yml` for `gomod` and `github-actions`, weekly.
   `filter` header (e.g. a MAC address) has not been verified against ISE's
   broker. The Python client sends it unescaped, and its own parser would crash
   on such a frame. Needs a live check. Fallback: an option to send headers raw.
-- **R2: dropping the `echo` subprotocol.** Almost certainly irrelevant, but
-  unverified against ISE.
+  *2026-12-30:* ISE accepts the escaped header (no ERROR frame), but it ignores
+  filters on custom topics, so whether it applies the filter is still unproven
+  until a sessionTopic event is filtered live.
+- **R2: dropping the `echo` subprotocol.** *Resolved 2026-12-30:* subscribe and
+  publish work on all 3 lab brokers without it.
 - **R3: JMESPath dialect.** We validate locally with
   `github.com/jmespath/go-jmespath` (strict spec, frozen but stable). If ISE
   accepts extensions, local validation could reject valid filters. Mitigation:
@@ -257,14 +260,14 @@ Plus `.github/dependabot.yml` for `gomod` and `github-actions`, weekly.
 | Step | State |
 |---|---|
 | 1 Toolchain + deps | ✅ |
-| 2 CI | ✅ written; **not yet run on GitHub** (branch not pushed) |
+| 2 CI | ✅ pushed; see run on `python-parity` |
 | 3 stomp | ✅ 98.9% coverage, fuzzed |
 | 4 fakeise | ✅ |
 | 5 pxgrid | ✅ 83% coverage |
 | 6 pubsub | ✅ 84% coverage |
 | 7 pxgridctl | ✅ 90% coverage |
 | 8 Docs | ✅ README, Taskfile, docs/SMOKE.md |
-| 9 Live smoke | ⏳ blocked on lab node credentials |
+| 9 Live smoke | ✅ mostly; see docs/SMOKE.md "Last run". Open: R14 (needs live session events), M4 (needs ERS creds), real ANC apply (needs a known endpoint) |
 
 Lab notes from an unauthenticated probe of 192.168.1.8:
 - The ISE system cert is issued by ISE's internal CA, with SAN `DNS:ise-01.hareshaw.net`

@@ -72,7 +72,9 @@ func (a *app) ancCmd() *cobra.Command {
 		Use:   "apply",
 		Short: "Apply an ANC policy to an endpoint by MAC or IP",
 		Long: `Apply a named ANC policy. By MAC, the endpoint need not have an active
-session. By IP, ISE maps the address to the MAC of an active session.`,
+session but must be known to ISE; otherwise ISE replies 404 "No existing
+association for MAC address". By IP, ISE maps the address to the MAC of an
+active session.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			suffix, req, err := endpointTarget(applyMAC, applyIP)
