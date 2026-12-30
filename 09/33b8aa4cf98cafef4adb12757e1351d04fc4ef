@@ -1,0 +1,37 @@
+pxgrid/tls.go
+  s_ff9266d4d6afa9::t_597b41f91fc286 1-135
+pxgrid/tls_test.go
+  s_ff9266d4d6afa9::t_3dfac5bc1f7cde 1-174
+pxgrid/client.go
+  s_ff9266d4d6afa9::t_a7ec7e6f7da508 1-386
+pxgrid/client_test.go
+  s_ff9266d4d6afa9::t_3741ead4778f0a 1-179,181-298
+  s_ff9266d4d6afa9::t_0681d425e9e1ce 180
+pxgrid/account.go
+  s_ff9266d4d6afa9::t_1a77959ed6e95c 1-4,6-93
+  s_ff9266d4d6afa9::t_571b34bc3f132b 5
+pxgrid/pubsub.go
+  s_ff9266d4d6afa9::t_3e62f43aa7b2ad 1-108
+go.mod
+  s_ff9266d4d6afa9::t_80bf2fe85e9782 7-8,12-13
+pxgrid/filter.go
+  s_ff9266d4d6afa9::t_009b117057a3c7 1-23
+go.sum
+  s_ff9266d4d6afa9::t_f53024c9a70425 3,6-9,12-16,18-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0933b8aa4cf98cafef4adb12757e1351d04fc4ef",
+  "prompts": {},
+  "sessions": {
+    "s_ff9266d4d6afa9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7050e39b-6e56-4f30-a08a-48a7c3949310",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
