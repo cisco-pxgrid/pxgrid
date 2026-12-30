@@ -289,7 +289,14 @@ credentials, then activate and approve it. Prints the node name and its
 generated password. Uses --host (first one), --node and --description.
 
 Password-based accounts must be allowed in ISE (Administration > pxGrid
-Services > Settings), and the admin needs ERS rights.`,
+Services > Settings), and the admin needs ERS rights.
+
+ERS (port 443) presents ISE's Admin certificate, which is often issued
+differently from the pxGrid certificate on 8910. --server-cert must trust
+both; a PEM file with several certificates works.
+
+If approval fails after the node was created, the node name and password are
+still printed so the node can be approved in the ISE UI.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if len(a.hosts) == 0 || a.node == "" {
@@ -308,6 +315,12 @@ Services > Settings), and the admin needs ERS rights.`,
 				AdminUser: ersUser, AdminPassword: ersPassword,
 				TLSConfig: tc, Timeout: a.timeout, Logger: a.log,
 			})
+			if err != nil && acct != nil {
+				// The node exists but is not fully set up. Its password cannot
+				// be fetched again, so print it before failing.
+				a.log.Error("node created but not approved; approve it in the ISE UI", "node", acct.NodeName)
+				_ = a.printValue(acct)
+			}
 			if err != nil {
 				return err
 			}

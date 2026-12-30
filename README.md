@@ -143,7 +143,10 @@ PXGRID_ERS_PASSWORD=... pxgridctl -a ise.example.com -n my-client account create
 ```
 
 Password-based accounts must be enabled in ISE under Administration → pxGrid
-Services → Settings.
+Services → Settings. `account create` calls ERS on port 443, which presents ISE's
+**Admin** certificate. That is often a different certificate (for example, the
+default self-signed one) from the pxGrid certificate on 8910, so the `-s`
+file must contain both. Concatenating the PEM files works.
 
 ## Generating a pxGrid client certificate in ISE
 

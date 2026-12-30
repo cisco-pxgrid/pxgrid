@@ -41,6 +41,11 @@ type Account struct {
 
 // CreateAccount runs AccountCreate, AccountActivate with the returned
 // credentials, then approves the node through ERS.
+//
+// If the node was created but a later step fails, CreateAccount returns the
+// Account together with the error: ISE has no way to retrieve the generated
+// password again, so the caller must keep it (and can approve the node in
+// the ISE UI).
 func CreateAccount(ctx context.Context, r CreateAccountRequest) (*Account, error) {
 	if r.Host == "" || r.NodeName == "" || r.AdminUser == "" {
 		return nil, errors.New("pxgrid: host, node name and admin user are required")
@@ -76,9 +81,10 @@ func CreateAccount(ctx context.Context, r CreateAccountRequest) (*Account, error
 	}
 
 	var activated AccountActivateResponse
+	acct := &Account{NodeName: created.NodeName, Password: created.Password, Hostname: r.Host}
 	if err := doJSON(ctx, hc, log, http.MethodPost, base+"AccountActivate", user, created.Password, nil,
 		map[string]string{"description": r.Description}, &activated); err != nil {
-		return nil, fmt.Errorf("account activate: %w", err)
+		return acct, fmt.Errorf("account activate: %w", err)
 	}
 	log.DebugContext(ctx, "account activated", "node", created.NodeName, "state", activated.AccountState)
 
@@ -87,7 +93,7 @@ func CreateAccount(ctx context.Context, r CreateAccountRequest) (*Account, error
 	hdr := http.Header{"Ers-Media-Type": {"pxgrid.pxgridnode.1.0"}}
 	if err := doJSON(ctx, hc, log, http.MethodPut, approve, r.AdminUser, r.AdminPassword, hdr,
 		map[string]string{}, nil); err != nil {
-		return nil, fmt.Errorf("account approve (ERS): %w", err)
+		return acct, fmt.Errorf("account approve (ERS port %d): %w", r.ERSPort, err)
 	}
-	return &Account{NodeName: created.NodeName, Password: created.Password, Hostname: r.Host}, nil
+	return acct, nil
 }

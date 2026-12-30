@@ -280,12 +280,16 @@ func TestCreateAccountErrors(t *testing.T) {
 		Host: ise.Host(), Port: ise.Port(), ERSPort: ise.Port(), NodeName: "n2",
 		AdminUser: fakeise.AdminUser, AdminPassword: "wrong", TLSConfig: ise.TLSConfig(),
 	}
-	if _, err := pxgrid.CreateAccount(t.Context(), base); err == nil || !strings.Contains(err.Error(), "ERS") {
+	acct, err := pxgrid.CreateAccount(t.Context(), base)
+	if err == nil || !strings.Contains(err.Error(), "ERS") {
 		t.Errorf("bad admin password: %v", err)
 	}
+	if acct == nil || acct.NodeName != "n2" || acct.Password == "" {
+		t.Errorf("created-but-unapproved account not returned: %+v", acct)
+	}
 	base.NodeName = fakeise.NodeName // exists
-	if _, err := pxgrid.CreateAccount(t.Context(), base); err == nil || !strings.Contains(err.Error(), "create") {
-		t.Errorf("existing node: %v", err)
+	if acct, err := pxgrid.CreateAccount(t.Context(), base); err == nil || !strings.Contains(err.Error(), "create") || acct != nil {
+		t.Errorf("existing node: %+v, %v", acct, err)
 	}
 	if _, err := pxgrid.CreateAccount(t.Context(), pxgrid.CreateAccountRequest{}); err == nil {
 		t.Error("empty request: want error")

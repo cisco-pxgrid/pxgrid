@@ -45,7 +45,7 @@ task build
 
 ## Last run: 2026-12-30, lab ISE (3 nodes: ise-01/03/04, 3 pubsub brokers)
 
-Connection: `-a ise-01.hareshaw.net -s <ISE internal CA chain>`. TLS is fully
+Connection: `-a ise-01.hareshaw.net -s <ISE internal CA chain + Admin cert>`. TLS is fully
 verified, with no `--insecure`.
 
 | # | Result |
@@ -59,7 +59,7 @@ verified, with no `--insecure`.
 | R17 | ✅ 0 password occurrences in `-v` output; `AccessSecret` appears only as a URL. |
 | M1/M2 | ✅ (partial) Policy create/list/delete work. Apply/clear on a dummy MAC returns ISE's 404 "No existing association for MAC address" as a clean error; apply-bulk reports per-MAC failures and exits 1. A real apply needs an endpoint known to ISE. |
 | M3 | ✅ Register, publish 6, subscriber receives every message sent after it subscribed; service unregistered on exit. |
-| M4 | ⏭ Needs ERS admin credentials. |
+| M4 | ✅ Create, activate, ERS approve on 443; the new node queries immediately. First attempt failed TLS on 443, because ERS presents the self-signed **Admin** cert, not the pxGrid one, so the `-s` bundle must contain both. That failure orphaned a node whose password had been discarded, which is now fixed: credentials are printed even if approval fails. |
 
 Parity with Python `pxgrid-util` 0.8.0 on the same ISE, after `jq -S` normalisation:
 these were identical: sgts, sgacls, matrix, profiles (156 KB), user-groups, sessions

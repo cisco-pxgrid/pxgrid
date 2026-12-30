@@ -404,6 +404,16 @@ func TestAccountCreate(t *testing.T) {
 	if err := runCtx(t.Context(), &out, &errb, append(base, "account", "create")...); err == nil {
 		t.Error("missing --ers-user accepted")
 	}
+
+	// Approval fails (wrong ERS password): credentials must still be printed.
+	t.Setenv("PXGRID_ERS_PASSWORD", "wrong")
+	var out2, errb2 syncBuffer
+	base[len(base)-1] = "orphan"
+	err = runCtx(t.Context(), &out2, &errb2, append(base, "account", "create",
+		"--ers-user", fakeise.AdminUser, "--ers-port", itoa(ise.Port()))...)
+	if err == nil || !strings.Contains(out2.String(), `"nodeName": "orphan"`) || !strings.Contains(errb2.String(), "approve it in the ISE UI") {
+		t.Errorf("partial failure: err=%v\nstdout=%s\nstderr=%s", err, out2.String(), errb2.String())
+	}
 }
 
 // startSubscribe runs subscribe in the background and returns its stdout
