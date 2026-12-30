@@ -1,0 +1,24 @@
+.github/dependabot.yml
+  s_ff9266d4d6afa9::t_9052f276c4bdbc 1-16
+.github/workflows/ci.yml
+  s_ff9266d4d6afa9::t_9052f276c4bdbc 1-85
+.golangci.yml
+  s_ff9266d4d6afa9::t_9052f276c4bdbc 1-15,18-28
+  s_ff9266d4d6afa9::t_42f0672bdc4680 16-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0ccc43cc9e99cf450a0794699ef6e3674d0ae380",
+  "prompts": {},
+  "sessions": {
+    "s_ff9266d4d6afa9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7050e39b-6e56-4f30-a08a-48a7c3949310",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
