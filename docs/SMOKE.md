@@ -58,7 +58,7 @@ verified, with no `--insecure`.
 | R15 | ✅ `--all --dedup` subscribes on all 3 brokers. |
 | R15b | ✅ (after fix) With a CA file that trusts only ise-01's leaf, `--all` fails TLS on ise-03/04. It used to exit 0 on Ctrl-C regardless; it now exits 1 and names each failed broker. Trust the ISE internal CA chain, not one node's leaf. |
 | R17 | ✅ 0 password occurrences in `-v` output; `AccessSecret` appears only as a URL. |
-| M1/M2 | ✅ (partial) Policy create/list/delete work. Apply/clear on a dummy MAC returns ISE's 404 "No existing association for MAC address" as a clean error; apply-bulk reports per-MAC failures and exits 1. A real apply needs an endpoint known to ISE. |
+| M1/M2 | ✅ Policy create/list/delete work. On 2026-12-31, on a random MAC from a session query, apply-by-MAC returned SUCCESS (1 endpoint); `anc get` and `anc endpoints` showed the policy; clear returned SUCCESS and the endpoint list went back to empty. Unknown MACs return ISE's 404 "No existing association" as a clean error, and apply-bulk reports per-MAC failures and exits 1. Not run: apply/clear **by IP** (all sessions had disconnected) and a successful apply-bulk. |
 | M3 | ✅ Register, publish 6, subscriber receives every message sent after it subscribed; service unregistered on exit. |
 | M4 | ✅ Create, activate, ERS approve on 443; the new node queries immediately. First attempt failed TLS on 443, because ERS presents the self-signed **Admin** cert, not the pxGrid one, so the `-s` bundle must contain both. That failure orphaned a node whose password had been discarded, which is now fixed: credentials are printed even if approval fails. |
 

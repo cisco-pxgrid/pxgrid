@@ -268,7 +268,7 @@ Plus `.github/dependabot.yml` for `gomod` and `github-actions`, weekly.
 | 6 pubsub | ✅ 84% coverage |
 | 7 pxgridctl | ✅ 90% coverage |
 | 8 Docs | ✅ README, Taskfile, docs/SMOKE.md |
-| 9 Live smoke | ✅ mostly; see docs/SMOKE.md "Last run". Open: R14 (needs live session events), real ANC apply (needs a known endpoint) |
+| 9 Live smoke | ✅ mostly; see docs/SMOKE.md "Last run". Open: ANC apply/clear by IP (needs an active session), successful apply-bulk |
 
 Lab notes from an unauthenticated probe of 192.168.1.8:
 - The ISE system cert is issued by ISE's internal CA, with SAN `DNS:ise-01.hareshaw.net`
