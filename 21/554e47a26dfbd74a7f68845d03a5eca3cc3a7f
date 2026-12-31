@@ -1,0 +1,21 @@
+PLAN.md
+  s_ff9266d4d6afa9::t_c4bf091ae482b3 271
+docs/SMOKE.md
+  s_ff9266d4d6afa9::t_0ade76f302d3e9 61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "21554e47a26dfbd74a7f68845d03a5eca3cc3a7f",
+  "prompts": {},
+  "sessions": {
+    "s_ff9266d4d6afa9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7050e39b-6e56-4f30-a08a-48a7c3949310",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
