@@ -140,17 +140,17 @@ func Unmarshal(data []byte) (*Frame, error) {
 		return &Frame{}, nil
 	}
 
-	line, rest, ok := cutLine(data)
-	if !ok {
-		return nil, errors.New("stomp: truncated frame: no command line")
+	line, rest, err := cutLine(data, "no command line")
+	if err != nil {
+		return nil, err
 	}
 	f := &Frame{Command: line}
 
 	esc := escapes(f.Command)
 	for {
-		line, rest, ok = cutLine(rest)
-		if !ok {
-			return nil, errors.New("stomp: truncated frame: unterminated headers")
+		line, rest, err = cutLine(rest, "unterminated headers")
+		if err != nil {
+			return nil, err
 		}
 		if line == "" {
 			break
@@ -160,7 +160,6 @@ func Unmarshal(data []byte) (*Frame, error) {
 			return nil, fmt.Errorf("stomp: malformed header line %q", line)
 		}
 		if esc {
-			var err error
 			if k, err = unescape(k); err != nil {
 				return nil, err
 			}
@@ -196,13 +195,20 @@ func Unmarshal(data []byte) (*Frame, error) {
 	return f, nil
 }
 
-// cutLine splits off one EOL-terminated line (LF or CRLF).
-func cutLine(b []byte) (line string, rest []byte, ok bool) {
+// cutLine splits off one EOL-terminated line (LF or CRLF). It fails if
+// there is no LF (what names the missing part) or if the line holds a CR
+// that is not part of its EOL: STOMP 1.2 allows none, and accepting one
+// breaks round-tripping.
+func cutLine(b []byte, what string) (line string, rest []byte, err error) {
 	i := bytes.IndexByte(b, '\n')
 	if i < 0 {
-		return "", b, false
+		return "", b, fmt.Errorf("stomp: truncated frame: %s", what)
 	}
-	return string(bytes.TrimSuffix(b[:i], []byte{'\r'})), b[i+1:], true
+	l := bytes.TrimSuffix(b[:i], []byte{'\r'})
+	if bytes.IndexByte(l, '\r') >= 0 {
+		return "", b, fmt.Errorf("stomp: stray CR in line %q", l)
+	}
+	return string(l), b[i+1:], nil
 }
 
 func unescape(s string) (string, error) {

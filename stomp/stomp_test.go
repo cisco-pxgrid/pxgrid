@@ -99,6 +99,11 @@ func TestUnmarshalErrors(t *testing.T) {
 		"short body":            "MESSAGE\ncontent-length:10\n\nabc\x00",
 		"content-length no NUL": "MESSAGE\ncontent-length:1\n\nab\x00",
 		"trailing junk":         "MESSAGE\n\n\x00junk",
+		// Found by FuzzUnmarshal: a CR that is not part of an EOL was kept in
+		// the parsed frame and broke round-tripping.
+		"stray CR in command":   "0\r\r\n\n\x00",
+		"stray CR in header":    "CONNECTED\nk:v\r\r\n\n\x00",
+		"CR inside header line": "MESSAGE\nk:a\rb\n\n\x00",
 	} {
 		t.Run(name, func(t *testing.T) {
 			if _, err := Unmarshal([]byte(in)); err == nil {
