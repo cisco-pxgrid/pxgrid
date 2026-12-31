@@ -52,7 +52,7 @@ verified, with no `--insecure`.
 |---|---|
 | R1–R3, R6–R12 | ✅ All return JSON. The lab is idle (0 sessions, 0 endpoints). |
 | R4 | ✅ REST filter accepted. |
-| R5 | ⏭ No active session to look up. |
+| R5 | ✅ (2026-12-31, generated sessions) `session by-ip` returns the session for an IP taken from a live session. |
 | R13, R16 | ✅ Subscribe and connect-only work; Ctrl-C exits 0. |
 | R14 | ✅ (after fix) on 2026-12-31 with generated sessions. **ISE does not unescape STOMP 1.2 headers**: with `\c` escaping, `contains(callingStationId, ':')` matched 0 events while colon-free controls matched every event. With headers sent verbatim, it matched 284/284, and `starts_with(callingStationId, '0C:06')` matched exactly the 99 expected events with no false positives. ISE evaluates filters **per item**: `sessions[?…]` matches nothing (REST and pubsub alike). ISE ignores `filter` on custom topics. |
 | R15 | ✅ `--all --dedup` subscribes on all 3 brokers. |
