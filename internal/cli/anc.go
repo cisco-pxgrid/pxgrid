@@ -163,7 +163,13 @@ func readMACs(path string) ([]string, error) {
 		}
 		macs = append(macs, m)
 	}
-	return macs, sc.Err()
+	if err := sc.Err(); err != nil {
+		return nil, err
+	}
+	if len(macs) == 0 {
+		return nil, fmt.Errorf("%s: no MAC addresses found", path)
+	}
+	return macs, nil
 }
 
 func (a *app) ancBulkCmd() *cobra.Command {

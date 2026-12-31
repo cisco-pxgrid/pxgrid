@@ -353,6 +353,11 @@ func TestANCBulk(t *testing.T) {
 	if r := run(t, ise, "anc", "apply-bulk", "--file", bad, "--policy", "Q"); r.err == nil || !strings.Contains(r.err.Error(), ":2:") {
 		t.Errorf("bad line: %v", r.err)
 	}
+	empty := filepath.Join(t.TempDir(), "empty.txt")
+	_ = os.WriteFile(empty, []byte("# only a comment\n\n"), 0o600)
+	if r := run(t, ise, "anc", "apply-bulk", "--file", empty, "--policy", "Q"); r.err == nil || !strings.Contains(r.err.Error(), "no MAC addresses") {
+		t.Errorf("empty file: %v", r.err)
+	}
 	if r := run(t, ise, "anc", "apply-bulk", "--file", f, "--policy", "Q", "--workers", "0"); r.err == nil {
 		t.Error("--workers 0 accepted")
 	}
