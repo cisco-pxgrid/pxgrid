@@ -85,13 +85,33 @@ var (
 	errNoNull = errors.New("stomp: frame not NUL-terminated")
 )
 
-// Marshal encodes the frame. It does not add a content-length header; set
-// one explicitly if the body may contain NUL bytes.
+// Marshal encodes the frame with STOMP 1.2 header escaping. It does not add
+// a content-length header; set one explicitly if the body may contain NUL
+// bytes.
 func (f *Frame) Marshal() []byte {
+	return f.marshal(escapes(f.Command))
+}
+
+// MarshalVerbatim encodes the frame without header escaping, as STOMP 1.0
+// did. Use it for brokers that do not unescape headers: Cisco ISE pxGrid
+// takes a "filter" header containing \c literally, so colons (e.g. in MAC
+// addresses) must be sent raw. A raw ':' in a value is unambiguous because
+// parsers split on the first colon. Keys containing ':' and keys or values
+// containing CR or LF cannot be encoded without escaping, so they are
+// rejected.
+func (f *Frame) MarshalVerbatim() ([]byte, error) {
+	for _, h := range f.Headers {
+		if strings.ContainsAny(h.Key, ":\r\n") || strings.ContainsAny(h.Value, "\r\n") {
+			return nil, fmt.Errorf("stomp: header %q cannot be sent without escaping", h.Key)
+		}
+	}
+	return f.marshal(false), nil
+}
+
+func (f *Frame) marshal(esc bool) []byte {
 	var b bytes.Buffer
 	b.WriteString(f.Command)
 	b.WriteByte('\n')
-	esc := escapes(f.Command)
 	for _, h := range f.Headers {
 		if esc {
 			b.WriteString(escaper.Replace(h.Key))

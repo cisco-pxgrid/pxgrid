@@ -118,7 +118,7 @@ func TestQuery(t *testing.T) {
 	var resp struct {
 		Sessions []map[string]string `json:"sessions"`
 	}
-	req := pxgrid.QueryRequest{Filter: "sessions[?state=='STARTED']"}
+	req := pxgrid.QueryRequest{Filter: "state=='STARTED'"}
 	if err := c.Query(t.Context(), svc, "getSessions", req, &resp); err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func TestQuery(t *testing.T) {
 		t.Errorf("sessions = %+v", resp.Sessions)
 	}
 	reqs := ise.Requests()
-	if len(reqs) != 1 || reqs[0].User != fakeise.NodeName || reqs[0].Body != `{"filter":"sessions[?state=='STARTED']"}` {
+	if len(reqs) != 1 || reqs[0].User != fakeise.NodeName || reqs[0].Body != `{"filter":"state=='STARTED'"}` {
 		t.Errorf("requests = %+v", reqs)
 	}
 }

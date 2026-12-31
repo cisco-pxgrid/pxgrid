@@ -86,7 +86,8 @@ func (a *app) filteredCmd(use, short, service, api string, withFilter bool) *cob
 }
 
 func addFilterFlags(cmd *cobra.Command, filter *string, noValidate *bool) {
-	cmd.Flags().StringVar(filter, "filter", "", "JMESPath filter expression evaluated by ISE (ISE 3.3+)")
+	cmd.Flags().StringVar(filter, "filter", "",
+		"JMESPath expression ISE evaluates against each item (session, binding); items where it is true are returned, e.g. \"state == 'STARTED'\"")
 	cmd.Flags().BoolVar(noValidate, "no-validate-filter", false, "send --filter without local JMESPath syntax validation")
 }
 

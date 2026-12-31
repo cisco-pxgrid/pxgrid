@@ -165,7 +165,7 @@ func TestNewTLSConfigCAAndInsecure(t *testing.T) {
 }
 
 func TestValidateFilter(t *testing.T) {
-	if err := ValidateFilter("sessions[?state == 'STARTED']"); err != nil {
+	if err := ValidateFilter("state == 'STARTED'"); err != nil {
 		t.Errorf("valid filter rejected: %v", err)
 	}
 	if err := ValidateFilter("sessions[?"); err == nil || !strings.Contains(err.Error(), "invalid JMESPath") {

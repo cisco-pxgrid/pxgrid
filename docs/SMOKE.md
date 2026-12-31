@@ -19,7 +19,7 @@ task build
 | R1 | `bin/pxgridctl services list --lookup` | JSON array of services, including `com.cisco.ise.pubsub` with a `wsUrl` |
 | R2 | `bin/pxgridctl services lookup com.cisco.ise.session` | `sessionTopic` and `restBaseUrl` present |
 | R3 | `bin/pxgridctl session list` | `{"sessions": [...]}` |
-| R4 | `bin/pxgridctl session list --filter "sessions[?state == 'STARTED']"` | only STARTED sessions (ISE 3.3+) |
+| R4 | `bin/pxgridctl session list --filter "state == 'STARTED'"` | only STARTED sessions (ISE 3.3+) |
 | R5 | `bin/pxgridctl session by-ip <ip of an active session>` | that session |
 | R6 | `bin/pxgridctl session user-groups` | `{"userGroups": ...}` |
 | R7 | `bin/pxgridctl endpoint list --updated-since 2020-01-01T00:00:00.000+00:00 --count 5` | up to 5 endpoints |
@@ -29,7 +29,7 @@ task build
 | R11 | `bin/pxgridctl system health`, `system performance` | metrics |
 | R12 | `bin/pxgridctl anc policies`, `anc endpoints` | JSON |
 | R13 | `bin/pxgridctl subscribe --service com.cisco.ise.session --topic sessionTopic` and trigger an auth | event printed; Ctrl-C exits 0 |
-| R14 | as R13 with `--filter "sessions[?callingStationId == '<MAC>']"` | only that MAC's events, which checks STOMP escaping of `:` in headers (PLAN R1) |
+| R14 | as R13 with `--filter "starts_with(callingStationId, '<first 5 chars of a MAC>')"` | only matching events; checks that the `:` in the header reaches ISE (PLAN R1) |
 | R15 | as R13 with `--all --dedup` | events from all brokers, duplicates logged to stderr |
 | R16 | `bin/pxgridctl subscribe ... --connect-only` | "connected" logged, no errors |
 | R17 | `bin/pxgridctl -v session list 2>&1 \| grep -c "$PXGRID_PASSWORD"` | `0` |
@@ -54,7 +54,7 @@ verified, with no `--insecure`.
 | R4 | ✅ REST filter accepted. |
 | R5 | ⏭ No active session to look up. |
 | R13, R16 | ✅ Subscribe and connect-only work; Ctrl-C exits 0. |
-| R14 | ⚠️ SUBSCRIBE with an escaped `:` in `filter` is accepted, but **not proven applied**: ISE ignores `filter` on custom topics, and sessionTopic had no events. Rerun while authenticating a client. |
+| R14 | ✅ (after fix) on 2026-12-31 with generated sessions. **ISE does not unescape STOMP 1.2 headers**: with `\c` escaping, `contains(callingStationId, ':')` matched 0 events while colon-free controls matched every event. With headers sent verbatim, it matched 284/284, and `starts_with(callingStationId, '0C:06')` matched exactly the 99 expected events with no false positives. ISE evaluates filters **per item**: `sessions[?…]` matches nothing (REST and pubsub alike). ISE ignores `filter` on custom topics. |
 | R15 | ✅ `--all --dedup` subscribes on all 3 brokers. |
 | R15b | ✅ (after fix) With a CA file that trusts only ise-01's leaf, `--all` fails TLS on ise-03/04. It used to exit 0 on Ctrl-C regardless; it now exits 1 and names each failed broker. Trust the ISE internal CA chain, not one node's leaf. |
 | R17 | ✅ 0 password occurrences in `-v` output; `AccessSecret` appears only as a URL. |

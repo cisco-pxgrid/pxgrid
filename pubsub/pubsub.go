@@ -209,7 +209,12 @@ func (c *Conn) write(ctx context.Context, f *stomp.Frame) error {
 		return c.Err()
 	default:
 	}
-	if err := c.ws.Write(ctx, websocket.MessageBinary, f.Marshal()); err != nil {
+	// ISE does not unescape STOMP 1.2 headers, so send them verbatim.
+	data, err := f.MarshalVerbatim()
+	if err != nil {
+		return fmt.Errorf("pubsub: %w", err)
+	}
+	if err := c.ws.Write(ctx, websocket.MessageBinary, data); err != nil {
 		return fmt.Errorf("pubsub: write %s: %w", f.Command, err)
 	}
 	return nil

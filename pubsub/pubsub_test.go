@@ -51,7 +51,7 @@ func readCtx(t *testing.T) context.Context {
 func TestSubscribeReceive(t *testing.T) {
 	ise := fakeise.New(t)
 	conn := dial(t, ise, pubsub.Options{})
-	id, err := conn.Subscribe(t.Context(), sessionTopic, map[string]string{"filter": "sessions[?mac=='00:11']"})
+	id, err := conn.Subscribe(t.Context(), sessionTopic, map[string]string{"filter": "callingStationId == '00:11'"})
 	if err != nil || id != "0" {
 		t.Fatalf("Subscribe = %q, %v", id, err)
 	}
@@ -62,7 +62,7 @@ func TestSubscribeReceive(t *testing.T) {
 			filter = h.Value
 		}
 	}
-	if filter != "sessions[?mac=='00:11']" {
+	if filter != "callingStationId == '00:11'" {
 		t.Errorf("filter header = %q (headers %v)", filter, hdrs)
 	}
 

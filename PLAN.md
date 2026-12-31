@@ -220,9 +220,10 @@ Plus `.github/dependabot.yml` for `gomod` and `github-actions`, weekly.
   `filter` header (e.g. a MAC address) has not been verified against ISE's
   broker. The Python client sends it unescaped, and its own parser would crash
   on such a frame. Needs a live check. Fallback: an option to send headers raw.
-  *2026-12-30:* ISE accepts the escaped header (no ERROR frame), but it ignores
-  filters on custom topics, so whether it applies the filter is still unproven
-  until a sessionTopic event is filtered live.
+  *Resolved 2026-12-31:* the risk was real. ISE does **not** unescape headers, so
+  `\c` broke any filter containing `:`. Outgoing frames now use
+  `stomp.MarshalVerbatim` (raw values; CR/LF rejected). Verified live with
+  generated sessions; see docs/SMOKE.md R14.
 - **R2: dropping the `echo` subprotocol.** *Resolved 2026-12-30:* subscribe and
   publish work on all 3 lab brokers without it.
 - **R3: JMESPath dialect.** We validate locally with

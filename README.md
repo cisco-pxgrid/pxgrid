@@ -119,8 +119,15 @@ export PXGRID_SERVER_CERT=~/ise-ca.pem
 | `subscribe --service S --topic T [--filter F] [--all] [--connect-only] [--dedup]` | pubsub | `px-subscribe` |
 | `publish --service S --topic T [--interval] [--count]` | `ServiceRegister` + pubsub | `px-publish` |
 
-`--filter` takes a JMESPath expression that ISE evaluates (ISE 3.3+). It is
-syntax-checked locally first; `--no-validate-filter` skips that check.
+`--filter` takes a JMESPath expression, which ISE (3.3+) evaluates against
+**each item**: each session or binding, on queries and on subscriptions. It
+returns the items for which the expression is true, so write
+`state == 'STARTED'`, not `sessions[?state == 'STARTED']`. The array form
+matches nothing, and so do the examples in the Python README
+([cisco-pxgrid/python-advanced-examples#5](https://github.com/cisco-pxgrid/python-advanced-examples/issues/5)).
+Number fields need JMESPath literals, e.g. ``tag == `10` ``. The expression is
+syntax-checked locally first; `--no-validate-filter` skips that check. ISE
+appeared to cap filtered REST results at 2048 items in testing.
 
 ### Examples
 
@@ -129,7 +136,11 @@ syntax-checked locally first; `--no-validate-filter` skips that check.
 pxgridctl session list | jq '[.sessions[] | select(.state == "STARTED") | .macAddress]'
 
 # Only started sessions, filtered by ISE
-pxgridctl session list --filter "sessions[?state == 'STARTED']"
+pxgridctl session list --filter "state == 'STARTED'"
+
+# Session events for one MAC
+pxgridctl subscribe --service com.cisco.ise.session --topic sessionTopic \
+  --filter "callingStationId == '02:42:0A:14:04:23'"
 
 # Follow session events from every broker, printing each event once
 pxgridctl subscribe --service com.cisco.ise.session --topic sessionTopic --all --dedup

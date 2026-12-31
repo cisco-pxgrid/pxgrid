@@ -108,6 +108,28 @@ func TestUnmarshalErrors(t *testing.T) {
 	}
 }
 
+func TestMarshalVerbatim(t *testing.T) {
+	f := New(CmdSubscribe, "destination", "/topic/x", "filter", `contains(mac, ':') && a == '\'`)
+	got, err := f.MarshalVerbatim()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "SUBSCRIBE\ndestination:/topic/x\nfilter:contains(mac, ':') && a == '\\'\n\n\x00"
+	if string(got) != want {
+		t.Errorf("MarshalVerbatim() = %q, want %q", got, want)
+	}
+	for name, h := range map[string]Header{
+		"LF in value":  {"filter", "a\nb"},
+		"CR in value":  {"filter", "a\rb"},
+		"colon in key": {"a:b", "v"},
+		"LF in key":    {"a\nb", "v"},
+	} {
+		if _, err := (&Frame{Command: CmdSubscribe, Headers: []Header{h}}).MarshalVerbatim(); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
 func TestRepeatedHeaderFirstWins(t *testing.T) {
 	f, err := Unmarshal([]byte("MESSAGE\nfoo:1\nfoo:2\n\n\x00"))
 	if err != nil {

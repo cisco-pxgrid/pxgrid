@@ -181,22 +181,22 @@ func TestSimpleQueries(t *testing.T) {
 		{[]string{"system", "health"}, "com.cisco.ise.system/getHealths"},
 		{[]string{"system", "performance", "--start-timestamp", "T"}, "com.cisco.ise.system/getPerformances"},
 		{[]string{"session", "user-groups"}, "com.cisco.ise.session/getUserGroups"},
-		{[]string{"sxp", "bindings", "--filter", "bindings[?sourceSgt == '2']"}, "com.cisco.ise.sxp/getBindings"},
+		{[]string{"sxp", "bindings", "--filter", "tag == `2`"}, "com.cisco.ise.sxp/getBindings"},
 	} {
 		mustRun(t, ise, tc.args...)
 		if p := lastPath(ise); p != tc.path {
 			t.Errorf("%v: path = %q, want %q", tc.args, p, tc.path)
 		}
 	}
-	if b := lastBody(t, ise); b["filter"] != "bindings[?sourceSgt == '2']" {
+	if b := lastBody(t, ise); b["filter"] != "tag == `2`" {
 		t.Errorf("sxp body = %v", b)
 	}
 }
 
 func TestSessionQueries(t *testing.T) {
 	ise := fakeise.New(t)
-	mustRun(t, ise, "session", "list", "--start-timestamp", "2026-01-01T00:00:00Z", "--filter", "sessions[?state == 'STARTED']")
-	if b := lastBody(t, ise); b["startTimestamp"] != "2026-01-01T00:00:00Z" || b["filter"] != "sessions[?state == 'STARTED']" {
+	mustRun(t, ise, "session", "list", "--start-timestamp", "2026-01-01T00:00:00Z", "--filter", "state == 'STARTED'")
+	if b := lastBody(t, ise); b["startTimestamp"] != "2026-01-01T00:00:00Z" || b["filter"] != "state == 'STARTED'" {
 		t.Errorf("body = %v", b)
 	}
 	mustRun(t, ise, "session", "list")
@@ -456,11 +456,11 @@ const sessionDest = "/topic/com.cisco.ise.session"
 func TestSubscribe(t *testing.T) {
 	ise := fakeise.New(t)
 	out, _, stop := startSubscribe(t, ise, "--service", "com.cisco.ise.session", "--topic", "sessionTopic",
-		"--filter", "sessions[?callingStationId == '00:11:22:33:44:55']")
+		"--filter", "callingStationId == '00:11:22:33:44:55'")
 	hdrs := ise.SubscriptionHeaders(t, sessionDest, 1)[0]
 	found := false
 	for _, h := range hdrs {
-		found = found || (h.Key == "filter" && h.Value == "sessions[?callingStationId == '00:11:22:33:44:55']")
+		found = found || (h.Key == "filter" && h.Value == "callingStationId == '00:11:22:33:44:55'")
 	}
 	if !found {
 		t.Errorf("filter header missing: %v", hdrs)

@@ -45,7 +45,7 @@ properties (e.g. sessionTopic); see 'services lookup'.
 --dedup (sessionTopic only) prints each session event once, logging repeats
 of the same MAC, timestamp and content (e.g. from several brokers) to stderr.`,
 		Example: `  pxgridctl subscribe --service com.cisco.ise.session --topic sessionTopic \
-    --filter "sessions[?state == 'STARTED']"`,
+    --filter "state == 'STARTED'"`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return a.runSubscribe(cmd.Context(), o)

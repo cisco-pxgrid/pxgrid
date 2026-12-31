@@ -281,6 +281,22 @@ func (s *Server) expand(v string) string {
 	return strings.ReplaceAll(v, "{wsbase}", "wss://"+hp)
 }
 
+// verbatimHeaders reads a frame's headers without unescaping them, which is
+// how ISE's broker treats SUBSCRIBE headers.
+func verbatimHeaders(data []byte) []stomp.Header {
+	lines := strings.Split(string(data), "\n")
+	var out []stomp.Header
+	for _, l := range lines[1:] {
+		l = strings.TrimSuffix(l, "\r")
+		if l == "" {
+			break
+		}
+		k, v, _ := strings.Cut(l, ":")
+		out = append(out, stomp.Header{Key: k, Value: v})
+	}
+	return out
+}
+
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(v)
@@ -478,7 +494,8 @@ func (s *Server) pubsub(w http.ResponseWriter, r *http.Request) {
 			if msg == "" {
 				dest, _ := f.Get("destination")
 				id, _ := f.Get("id")
-				s.subs[dest] = append(s.subs[dest], subscription{conn: c, id: id, headers: f.Headers})
+				// Like ISE, keep header values verbatim (no STOMP 1.2 unescaping).
+				s.subs[dest] = append(s.subs[dest], subscription{conn: c, id: id, headers: verbatimHeaders(data)})
 			}
 			s.mu.Unlock()
 			if msg != "" {
