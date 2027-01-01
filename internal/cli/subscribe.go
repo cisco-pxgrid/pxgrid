@@ -42,6 +42,8 @@ interrupted. --topic is the topic's short name as listed in the service's
 properties (e.g. sessionTopic); see 'services lookup'.
 
 --all subscribes on every pubsub broker node instead of one picked at random.
+If a broker connection fails, subscribe reconnects (to another broker,
+unless --all) and logs a warning: events published meanwhile are lost.
 --dedup (sessionTopic only) prints each session event once, logging repeats
 of the same MAC, timestamp and content (e.g. from several brokers) to stderr.`,
 		Example: `  pxgridctl subscribe --service com.cisco.ise.session --topic sessionTopic \
