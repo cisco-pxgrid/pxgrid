@@ -1,0 +1,20 @@
+docs/SMOKE.md
+  s_ff9266d4d6afa9::t_8f73df9122310d 4-5,7-9,12-13,17-18,32,35-37,40,44-45,48-56,58-59
+  s_ff9266d4d6afa9::t_1a38d37fd8ae19 57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e3a914e4a09b9a648815b1dc943452a824fd9241",
+  "prompts": {},
+  "sessions": {
+    "s_ff9266d4d6afa9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7050e39b-6e56-4f30-a08a-48a7c3949310",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
