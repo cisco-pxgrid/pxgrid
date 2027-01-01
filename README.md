@@ -8,6 +8,100 @@ pxGrid docs:
 - https://developer.cisco.com/site/pxgrid/
 - https://github.com/cisco-pxgrid/pxgrid-rest-ws/wiki
 
+API reference: [pkg.go.dev/github.com/cisco-pxgrid/pxgrid](https://pkg.go.dev/github.com/cisco-pxgrid/pxgrid).
+
+## Quick start
+
+You need Go 1.27+ (older Go fetches 1.27 automatically), an ISE node with
+pxGrid enabled, and a pxGrid client account. There are two ways to get an
+account:
+
+- **Password-based:** enable password-based accounts in ISE (Administration →
+  pxGrid Services → Settings), then run `pxgridctl account create` with an ISE
+  admin that has ERS rights (see [below](#examples)). It prints the node name
+  and password.
+- **Certificate-based:** generate a client certificate in ISE (see
+  [below](#generating-a-pxgrid-client-certificate-in-ise)), and pass it with
+  `-c`/`-k`/`-p` instead of a password.
+
+Use the ISE node's DNS name (the one in its certificate), and pass ISE's CA
+chain with `PXGRID_SERVER_CERT` unless a system-trusted CA signed it.
+
+### `pxgridctl`
+
+```sh
+go install github.com/cisco-pxgrid/pxgrid/cmd/pxgridctl@latest
+
+export PXGRID_HOSTS=ise.example.com PXGRID_NODE=my-client PXGRID_PASSWORD=...
+export PXGRID_SERVER_CERT=~/ise-ca.pem
+
+pxgridctl services list --lookup      # check the connection
+pxgridctl session list                # active sessions
+pxgridctl subscribe --service com.cisco.ise.session --topic sessionTopic
+```
+
+The first call activates the account. If ISE is waiting for an admin to
+approve it, `pxgridctl` retries until it is approved. `pxgridctl --help` and
+`pxgridctl <command> --help` list everything.
+
+### Library
+
+```sh
+go get github.com/cisco-pxgrid/pxgrid@latest
+```
+
+```go
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"os"
+	"time"
+
+	"github.com/cisco-pxgrid/pxgrid"
+)
+
+func main() {
+	ctx := context.Background()
+
+	tc, err := pxgrid.NewTLSConfig(pxgrid.TLSOptions{CAFile: os.Getenv("PXGRID_SERVER_CERT")})
+	if err != nil {
+		log.Fatal(err)
+	}
+	c, err := pxgrid.NewClient(pxgrid.Config{
+		Hosts:     []string{"ise.example.com"},
+		NodeName:  "my-client",
+		Password:  os.Getenv("PXGRID_PASSWORD"),
+		TLSConfig: tc,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	// Waits while the account is pending approval in ISE.
+	if err := c.WaitForActivation(ctx, 30*time.Second); err != nil {
+		log.Fatal(err)
+	}
+
+	svc, err := c.LookupFirst(ctx, "com.cisco.ise.session")
+	if err != nil {
+		log.Fatal(err)
+	}
+	var resp struct {
+		Sessions []json.RawMessage `json:"sessions"`
+	}
+	if err := c.Query(ctx, svc, "getSessions", pxgrid.QueryRequest{}, &resp); err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(len(resp.Sessions), "sessions")
+}
+```
+
+For subscriptions, see the snippet under [Packages](#packages) and the
+complete programs in [`examples/`](examples/).
+
 ## Packages
 
 | Package | Purpose |
