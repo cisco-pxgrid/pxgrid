@@ -18,6 +18,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"time"
 
@@ -97,7 +98,7 @@ func main() {
 		}
 		for _, s := range msg.Sessions {
 			fmt.Printf("%s %-12s %s %s %s\n", s.Timestamp, s.State, s.MACAddress,
-				strings.Join(s.IPAddresses, ","), s.UserName)
+				strings.Join(nonEmpty(s.IPAddresses), ","), s.UserName)
 		}
 	}
 }
@@ -120,6 +121,11 @@ func dialAny(ctx context.Context, c *pxgrid.Client, pubsubService string) (*pubs
 		errs = append(errs, fmt.Errorf("%s: %w", b.NodeName, err))
 	}
 	return nil, errors.Join(errs...)
+}
+
+// nonEmpty drops blank entries; ISE sends them in ipAddresses.
+func nonEmpty(ss []string) []string {
+	return slices.DeleteFunc(ss, func(s string) bool { return s == "" })
 }
 
 // connect builds a pxGrid client from the environment and waits until the

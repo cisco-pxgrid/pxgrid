@@ -17,6 +17,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"text/tabwriter"
 	"time"
@@ -87,11 +88,16 @@ func main() {
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
 	fmt.Fprintln(w, "MAC\tIP\tUSER\tSTATE\tSGT\tPROFILE\tNAS")
 	for _, s := range sessions {
-		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", s.MACAddress, strings.Join(s.IPAddresses, ","),
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", s.MACAddress, strings.Join(nonEmpty(s.IPAddresses), ","),
 			s.UserName, s.State, s.SecurityGroup, s.EndpointProfile, s.NASIPAddress)
 	}
 	_ = w.Flush()
 	fmt.Fprintf(os.Stderr, "%d session(s)\n", len(sessions))
+}
+
+// nonEmpty drops blank entries; ISE sends them in ipAddresses.
+func nonEmpty(ss []string) []string {
+	return slices.DeleteFunc(ss, func(s string) bool { return s == "" })
 }
 
 // connect builds a pxGrid client from the environment and waits until the
