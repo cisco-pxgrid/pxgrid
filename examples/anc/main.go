@@ -44,11 +44,10 @@ type Endpoint struct {
 
 // Operation is the reply to an apply or clear.
 type Operation struct {
-	OperationID   string `json:"operationId"`
-	MACAddress    string `json:"macAddress"`
-	PolicyName    string `json:"policyName"`
-	Status        string `json:"status"` // SUCCESS, FAILURE or RUNNING
-	FailureReason string `json:"failureReason"`
+	OperationID       string `json:"operationId"`
+	Status            string `json:"status"` // SUCCESS, FAILURE or RUNNING
+	AffectedEndpoints int    `json:"affectedEndpoints"`
+	UniqueID          string `json:"uniqueId"` // the MAC address
 }
 
 func main() {
@@ -96,7 +95,8 @@ func main() {
 		// By MAC, ISE usually finishes at once (SUCCESS); RUNNING means it
 		// is still working, and the result is published on the ANC
 		// service's statusTopic.
-		fmt.Printf("%s %s: %s %s\n", api, op.MACAddress, op.Status, op.FailureReason)
+		fmt.Printf("%s %s: %s (%d endpoint(s), operation %s)\n",
+			api, op.UniqueID, op.Status, op.AffectedEndpoints, op.OperationID)
 
 	case *mac != "":
 		var ep Endpoint
