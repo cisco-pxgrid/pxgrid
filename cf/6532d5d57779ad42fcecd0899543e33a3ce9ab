@@ -1,0 +1,28 @@
+.github/workflows/release.yml
+  s_634a3ddb98ebc8::t_aece34072c1e41 1-26
+.gitignore
+  s_634a3ddb98ebc8::t_06b22b8a232806 28-29
+.github/workflows/ci.yml
+  s_634a3ddb98ebc8::t_de445040c3df51 58-71
+.goreleaser.yaml
+  s_634a3ddb98ebc8::t_e22afb9df5dc92 1-4,10-28,30-38
+  s_634a3ddb98ebc8::t_06b22b8a232806 5-9,29
+Taskfile.yml
+  s_634a3ddb98ebc8::t_9f64b13a945558 30-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cf6532d5d57779ad42fcecd0899543e33a3ce9ab",
+  "prompts": {},
+  "sessions": {
+    "s_634a3ddb98ebc8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bfb5033-e2e6-40da-a5a4-552099502f22",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
