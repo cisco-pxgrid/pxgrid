@@ -1,0 +1,19 @@
+internal/fakeise/fakeise.go
+  s_634a3ddb98ebc8::t_01ca964456b597 79-82,103-105,112,267-302,304-307,310-313,415-417,494-497,501,503-507,517-518
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "410b97040f6d96e4a1aa24654e1c701a6aff28e6",
+  "prompts": {},
+  "sessions": {
+    "s_634a3ddb98ebc8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bfb5033-e2e6-40da-a5a4-552099502f22",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
