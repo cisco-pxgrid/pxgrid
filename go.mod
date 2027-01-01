@@ -18,3 +18,7 @@ require (
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	golang.org/x/crypto v0.62.0 // indirect
 )
+
+// Tags from before the move to cisco-pxgrid/pxgrid; they declare the old
+// module path (github.com/einarnn/pxgrid-util-go) and cannot be used.
+retract [v0.1.0, v0.3.0]
