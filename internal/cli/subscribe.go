@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"sync"
 	"time"
 
@@ -108,14 +109,11 @@ func (a *app) runSubscribe(ctx context.Context, o subscribeOpts) error {
 		handle = func(b pxgrid.Broker, f *stomp.Frame) { a.dedupSessions(d, b, f.Body) }
 	}
 
-	// The brokers each subscription may use: any of them (nil), failing over
-	// between them, or with --all one subscription pinned to each broker.
+	// The brokers each subscription may use: one subscription on any of them
+	// (nil), failing over between them, or with --all one pinned to each.
 	pins := [][]pxgrid.Broker{nil}
 	if o.all {
-		pins = pins[:0]
-		for _, b := range brokers {
-			pins = append(pins, []pxgrid.Broker{b})
-		}
+		pins = slices.Collect(slices.Chunk(brokers, 1))
 	}
 	return a.runAll(ctx, len(pins), func(i int) error { return a.subscribe(ctx, c, topic, pins[i], o, handle) })
 }
@@ -196,10 +194,12 @@ func (a *app) connectBroker(ctx context.Context, c *pxgrid.Client, b pxgrid.Brok
 		_ = conn.Disconnect(dctx)
 	}()
 	a.log.Info("connected", "broker", b.NodeName, "url", conn.URL())
-	if _, err := conn.Read(ctx); ctx.Err() == nil {
-		return fmt.Errorf("broker %s: %w", b.NodeName, err)
+	// Not subscribed, so Read only returns when the connection ends.
+	_, err = conn.Read(ctx)
+	if ctx.Err() != nil {
+		return nil
 	}
-	return nil
+	return fmt.Errorf("broker %s: %w", b.NodeName, err)
 }
 
 // deduper remembers session event keys for a time window.
