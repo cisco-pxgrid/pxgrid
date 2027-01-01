@@ -12,9 +12,9 @@ API reference: [pkg.go.dev/github.com/cisco-pxgrid/pxgrid](https://pkg.go.dev/gi
 
 ## Quick start
 
-You need Go 1.27+ (older Go fetches 1.27 automatically), an ISE node with
-pxGrid enabled, and a pxGrid client account. There are two ways to get an
-account:
+You need an ISE node with pxGrid enabled and a pxGrid client account, plus
+Go 1.27+ for the library or `go install` (older Go fetches 1.27
+automatically). There are two ways to get an account:
 
 - **Password-based:** enable password-based accounts in ISE (Administration →
   pxGrid Services → Settings), then run `pxgridctl account create` with an ISE
@@ -28,6 +28,10 @@ Use the ISE node's DNS name (the one in its certificate), and pass ISE's CA
 chain with `PXGRID_SERVER_CERT` unless a system-trusted CA signed it.
 
 ### `pxgridctl`
+
+Download a binary for Linux, macOS or Windows (amd64 or arm64) from
+[Releases](https://github.com/cisco-pxgrid/pxgrid/releases) and check it
+against `checksums.txt`, or install it with Go:
 
 ```sh
 go install github.com/cisco-pxgrid/pxgrid/cmd/pxgridctl@latest
