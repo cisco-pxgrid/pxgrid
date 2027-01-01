@@ -1,0 +1,25 @@
+examples/README.md
+  s_634a3ddb98ebc8::t_b8651e4f6b1b69 20
+TODO.md
+  s_634a3ddb98ebc8::t_b8651e4f6b1b69 3-5
+internal/cli/subscribe.go
+  s_634a3ddb98ebc8::t_b8651e4f6b1b69 45-46
+README.md
+  s_634a3ddb98ebc8::t_b8651e4f6b1b69 109,127-130,135,138,144-151,226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4811c5135f87616074c29f02bdb3ba9477a983af",
+  "prompts": {},
+  "sessions": {
+    "s_634a3ddb98ebc8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bfb5033-e2e6-40da-a5a4-552099502f22",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
