@@ -1,0 +1,19 @@
+.github/workflows/release.yml
+  s_634a3ddb98ebc8::t_efb743892f861d 7-12,23,34-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2046c56931f025d1e639a2dcad10ddd3caa394f4",
+  "prompts": {},
+  "sessions": {
+    "s_634a3ddb98ebc8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bfb5033-e2e6-40da-a5a4-552099502f22",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
