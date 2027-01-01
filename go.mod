@@ -1,4 +1,4 @@
-module github.com/einarnn/pxgrid-util-go
+module github.com/cisco-pxgrid/pxgrid
 
 go 1.27
 

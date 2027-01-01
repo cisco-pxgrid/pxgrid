@@ -12,9 +12,9 @@ pxGrid docs:
 
 | Package | Purpose |
 |---|---|
-| `pxgrid` | Control-plane client: account activation/creation, service lookup/registration, access secrets, service REST queries, pubsub topic/broker discovery, TLS config (incl. encrypted PKCS#8 client keys), JMESPath filter validation |
-| `pubsub` | STOMP-over-websocket client for pxGrid pubsub: connect, subscribe (with filter), send, keepalive |
-| `stomp` | STOMP 1.2 frame codec |
+| `github.com/cisco-pxgrid/pxgrid` | Control-plane client: account activation/creation, service lookup/registration, access secrets, service REST queries, pubsub topic/broker discovery, TLS config (incl. encrypted PKCS#8 client keys), JMESPath filter validation |
+| `github.com/cisco-pxgrid/pxgrid/pubsub` | STOMP-over-websocket client for pxGrid pubsub: connect, subscribe (with filter), send, keepalive |
+| `github.com/cisco-pxgrid/pxgrid/stomp` | STOMP 1.2 frame codec |
 
 ```go
 c, err := pxgrid.NewClient(pxgrid.Config{
@@ -61,7 +61,8 @@ task vuln       # govulncheck
 task check      # everything CI runs (except cross-builds)
 ```
 
-Without Task: `go build -o bin/pxgridctl ./cmd/pxgridctl`.
+Without Task: `go build -o bin/pxgridctl ./cmd/pxgridctl`, or
+`go install github.com/cisco-pxgrid/pxgrid/cmd/pxgridctl@latest`.
 
 ## `pxgridctl`
 

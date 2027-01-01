@@ -25,7 +25,7 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/einarnn/pxgrid-util-go/stomp"
+	"github.com/cisco-pxgrid/pxgrid/stomp"
 )
 
 // Default credentials of the pre-provisioned client node and ERS admin.

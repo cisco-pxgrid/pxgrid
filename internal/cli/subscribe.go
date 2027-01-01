@@ -14,9 +14,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/einarnn/pxgrid-util-go/pubsub"
-	"github.com/einarnn/pxgrid-util-go/pxgrid"
-	"github.com/einarnn/pxgrid-util-go/stomp"
+	"github.com/cisco-pxgrid/pxgrid"
+	"github.com/cisco-pxgrid/pxgrid/pubsub"
+	"github.com/cisco-pxgrid/pxgrid/stomp"
 )
 
 const sessionService = "com.cisco.ise.session"

@@ -19,7 +19,7 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/einarnn/pxgrid-util-go/pxgrid"
+	"github.com/cisco-pxgrid/pxgrid"
 )
 
 const trustsecConfigService = "com.cisco.ise.config.trustsec"
