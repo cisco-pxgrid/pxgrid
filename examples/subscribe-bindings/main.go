@@ -11,7 +11,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -20,7 +19,6 @@ import (
 	"time"
 
 	"github.com/cisco-pxgrid/pxgrid"
-	"github.com/cisco-pxgrid/pxgrid/pubsub"
 )
 
 // Binding is one IP-SGT binding.
@@ -56,7 +54,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	conn, err := dialAny(ctx, c, topic.PubSubService)
+	// Subscribe connects to one of the topic's brokers. If the connection
+	// fails later, Read reconnects (to another broker if need be) and
+	// subscribes again; events published in between are lost.
+	sub, err := c.Subscribe(ctx, topic, pxgrid.SubscribeOptions{
+		OnReconnect: func(b pxgrid.Broker) {
+			log.Printf("reconnected to %s; events published while disconnected were lost", b.NodeName)
+		},
+	})
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -65,20 +70,15 @@ func main() {
 		// short deadline.
 		dctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
-		_ = conn.Disconnect(dctx)
+		_ = sub.Close(dctx)
 	}()
-
-	if _, err := conn.Subscribe(ctx, topic.Destination, nil); err != nil {
-		log.Print(err)
-		return
-	}
-	log.Printf("subscribed to %s on %s", topic.Destination, conn.URL())
+	log.Printf("subscribed to %s on %s", topic.Destination, sub.Broker().NodeName)
 
 	for {
-		f, err := conn.Read(ctx)
+		f, err := sub.Read(ctx)
 		if err != nil {
 			if ctx.Err() == nil {
-				log.Print(err) // the broker went away; real code would reconnect
+				log.Print(err) // e.g. the broker rejected the subscription
 			}
 			return
 		}
@@ -90,26 +90,6 @@ func main() {
 		b := ev.Binding
 		fmt.Printf("%-6s %-18s sgt=%d source=%s vpn=%s from=%s\n", ev.Operation, b.IPPrefix, b.Tag, b.Source, b.VPN, ev.Source)
 	}
-}
-
-// dialAny connects to the first broker of pubsubService that answers.
-func dialAny(ctx context.Context, c *pxgrid.Client, pubsubService string) (*pubsub.Conn, error) {
-	brokers, err := c.Brokers(ctx, pubsubService)
-	if err != nil {
-		return nil, err
-	}
-	var errs []error
-	for _, b := range brokers {
-		conn, err := c.DialBroker(ctx, b, pubsub.Options{})
-		if err == nil {
-			return conn, nil
-		}
-		if ctx.Err() != nil {
-			return nil, ctx.Err()
-		}
-		errs = append(errs, fmt.Errorf("%s: %w", b.NodeName, err))
-	}
-	return nil, errors.Join(errs...)
 }
 
 // connect builds a pxGrid client from the environment and waits until the
