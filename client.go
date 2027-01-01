@@ -242,6 +242,14 @@ func (c *Client) AccessSecret(ctx context.Context, peerNode string) (string, err
 	return resp.Secret, nil
 }
 
+// forgetSecret drops the cached access secret for peerNode, so the next use
+// fetches a new one.
+func (c *Client) forgetSecret(peerNode string) {
+	c.mu.Lock()
+	delete(c.secrets, peerNode)
+	c.mu.Unlock()
+}
+
 // Query POSTs req as JSON to the service's restBaseUrl + "/" + api, using
 // the access secret for the service's node, and decodes the reply into resp.
 // resp may be nil. An empty reply body leaves resp untouched. Pass a
