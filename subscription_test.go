@@ -174,6 +174,30 @@ func TestSubscriptionFailsOver(t *testing.T) {
 	}
 }
 
+func TestSubscriptionSkipsDownBrokers(t *testing.T) {
+	ise := fakeise.New(t)
+	ise.AddBroker(secondNode)
+	ise.AddBroker("~ise-pubsub-ise-3")
+	c := newClient(t, ise)
+	brokers, err := c.Brokers(t.Context(), "com.cisco.ise.pubsub")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub := subscribe(t, c, pxgrid.SubscribeOptions{})
+	results := startReader(t, sub)
+
+	// Take down the current broker and the one a reconnect tries first, so
+	// the reconnect has to get past a refused broker to reach the third.
+	i := slices.IndexFunc(brokers, func(b pxgrid.Broker) bool { return b == sub.Broker() })
+	next, third := brokers[(i+1)%3].NodeName, brokers[(i+2)%3].NodeName
+	ise.SetBrokerDown(next, true)
+	ise.SetBrokerDown(brokers[i].NodeName, true)
+	publishUntilReceived(t, ise, results)
+	if b := sub.Broker(); b.NodeName != third {
+		t.Errorf("Broker() = %s, want %s", b.NodeName, third)
+	}
+}
+
 func TestSubscriptionRefetchesSecret(t *testing.T) {
 	ise := fakeise.New(t)
 	sub := subscribe(t, newClient(t, ise), pxgrid.SubscribeOptions{})
