@@ -76,7 +76,10 @@ type Server struct {
 	approved      []string
 	subs          map[string][]subscription // destination -> subscribers
 	sent          []*stomp.Frame
-	conns         map[*websocket.Conn]struct{}
+	conns         map[*websocket.Conn]string // -> broker node
+	connects      map[string]int             // broker node -> accepted connections
+	down          map[string]bool            // broker nodes refusing connections
+	secretGen     int
 	errorOnSub    string
 	nextID        int
 }
@@ -97,13 +100,16 @@ func New(t testing.TB) *Server {
 		responses:     map[string]response{},
 		registrations: map[string]string{},
 		subs:          map[string][]subscription{},
-		conns:         map[*websocket.Conn]struct{}{},
+		conns:         map[*websocket.Conn]string{},
+		connects:      map[string]int{},
+		down:          map[string]bool{},
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /pxgrid/control/{op}", s.control)
 	mux.HandleFunc("POST /pxgrid/rest/{path...}", s.rest)
 	mux.HandleFunc("PUT /ers/config/pxgridNode/name/{name}/approve", s.ersApprove)
 	mux.HandleFunc("GET /pxgrid/ise/pubsub", s.pubsub)
+	mux.HandleFunc("GET /pxgrid/ise/pubsub/{node}", s.pubsub)
 	s.Server = httptest.NewTLSServer(mux)
 	t.Cleanup(s.Close)
 
@@ -258,12 +264,53 @@ func (s *Server) Publish(destination string, body []byte) {
 	}
 }
 
+// AddBroker adds another pubsub broker node with its own URL. Unlike
+// AddService with the default broker's URL, it accepts its own node's
+// access secret.
+func (s *Server) AddBroker(node string) {
+	s.AddService("com.cisco.ise.pubsub", node, map[string]string{
+		"wsUrl": "{wsbase}/pxgrid/ise/pubsub/" + strings.TrimPrefix(node, "~"),
+	})
+}
+
+// SetBrokerDown makes a broker node refuse new connections (503) and drops
+// its current ones, or brings it back.
+func (s *Server) SetBrokerDown(node string, down bool) {
+	s.mu.Lock()
+	s.down[node] = down
+	s.mu.Unlock()
+	if down {
+		s.drop(node)
+	}
+}
+
+// Connects returns how many websocket connections a broker node accepted.
+func (s *Server) Connects(node string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.connects[node]
+}
+
+// RotateSecrets forgets every issued access secret, as an ISE restart
+// would; clients must fetch new ones.
+func (s *Server) RotateSecrets() {
+	s.mu.Lock()
+	s.secrets = map[string]string{}
+	s.secretGen++
+	s.mu.Unlock()
+}
+
 // DropConnections closes every broker websocket from the server side.
-func (s *Server) DropConnections() {
+func (s *Server) DropConnections() { s.drop("") }
+
+// drop closes the websockets of one broker node, or of all if node is "".
+func (s *Server) drop(node string) {
 	s.mu.Lock()
 	conns := make([]*websocket.Conn, 0, len(s.conns))
-	for c := range s.conns {
-		conns = append(conns, c)
+	for c, n := range s.conns {
+		if node == "" || n == node {
+			conns = append(conns, c)
+		}
 	}
 	s.mu.Unlock()
 	for _, c := range conns {
@@ -365,6 +412,9 @@ func (s *Server) control(w http.ResponseWriter, r *http.Request) {
 	case "AccessSecret":
 		peer := str("peerNodeName")
 		secret := "secret-" + strings.TrimPrefix(peer, "~")
+		if s.secretGen > 0 {
+			secret += "-" + strconv.Itoa(s.secretGen)
+		}
 		s.secrets[secret] = peer
 		writeJSON(w, map[string]string{"secret": secret})
 	case "ServiceRegister":
@@ -441,11 +491,20 @@ func (s *Server) ersApprove(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) pubsub(w http.ResponseWriter, r *http.Request) {
+	node := PubSubNode
+	if n := r.PathValue("node"); n != "" {
+		node = "~" + n
+	}
 	_, p, ok := r.BasicAuth()
 	s.mu.Lock()
 	peer, known := s.secrets[p]
+	down := s.down[node]
 	s.mu.Unlock()
-	if !ok || !known || peer != PubSubNode {
+	if down {
+		http.Error(w, "broker down", http.StatusServiceUnavailable)
+		return
+	}
+	if !ok || !known || peer != node {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
@@ -455,7 +514,8 @@ func (s *Server) pubsub(w http.ResponseWriter, r *http.Request) {
 	}
 	c.SetReadLimit(-1)
 	s.mu.Lock()
-	s.conns[c] = struct{}{}
+	s.conns[c] = node
+	s.connects[node]++
 	s.mu.Unlock()
 	defer func() {
 		s.mu.Lock()
