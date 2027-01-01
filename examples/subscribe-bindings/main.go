@@ -32,10 +32,13 @@ type Binding struct {
 	VPN          string `json:"vpn"`
 }
 
-// BindingEvent is one bindingTopic message.
+// BindingEvent is one bindingTopic message. Every ISE node running SXP
+// publishes its own copy of each change, so expect one event per node;
+// Source tells them apart.
 type BindingEvent struct {
 	Operation string  `json:"operation"` // CREATE, UPDATE or DELETE
 	Binding   Binding `json:"binding"`
+	Source    string  `json:"source"` // the ISE node that published the event
 }
 
 func main() {
@@ -85,7 +88,7 @@ func main() {
 			continue
 		}
 		b := ev.Binding
-		fmt.Printf("%-6s %-18s sgt=%d source=%s vpn=%s\n", ev.Operation, b.IPPrefix, b.Tag, b.Source, b.VPN)
+		fmt.Printf("%-6s %-18s sgt=%d source=%s vpn=%s from=%s\n", ev.Operation, b.IPPrefix, b.Tag, b.Source, b.VPN, ev.Source)
 	}
 }
 
