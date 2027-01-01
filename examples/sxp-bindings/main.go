@@ -21,7 +21,7 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/einarnn/pxgrid-util-go/pxgrid"
+	"github.com/cisco-pxgrid/pxgrid"
 )
 
 const sxpService = "com.cisco.ise.sxp"

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/einarnn/pxgrid-util-go/internal/fakeise"
-	"github.com/einarnn/pxgrid-util-go/pxgrid"
+	"github.com/cisco-pxgrid/pxgrid"
+	"github.com/cisco-pxgrid/pxgrid/internal/fakeise"
 )
 
 func newClient(t *testing.T, ise *fakeise.Server, mod ...func(*pxgrid.Config)) *pxgrid.Client {

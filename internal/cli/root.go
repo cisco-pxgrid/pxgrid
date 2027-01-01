@@ -18,7 +18,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/einarnn/pxgrid-util-go/pxgrid"
+	"github.com/cisco-pxgrid/pxgrid"
 )
 
 const envAnnotation = "pxgridctl_env"

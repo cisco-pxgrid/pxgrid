@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/einarnn/pxgrid-util-go/pubsub"
+	"github.com/cisco-pxgrid/pxgrid/pubsub"
 )
 
 // Topic identifies a pubsub destination for a service.

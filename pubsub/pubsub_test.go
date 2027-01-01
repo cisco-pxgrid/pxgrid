@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/einarnn/pxgrid-util-go/internal/fakeise"
-	"github.com/einarnn/pxgrid-util-go/pubsub"
-	"github.com/einarnn/pxgrid-util-go/pxgrid"
+	"github.com/cisco-pxgrid/pxgrid"
+	"github.com/cisco-pxgrid/pxgrid/internal/fakeise"
+	"github.com/cisco-pxgrid/pxgrid/pubsub"
 )
 
 const sessionTopic = "/topic/com.cisco.ise.session"

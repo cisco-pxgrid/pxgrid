@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/einarnn/pxgrid-util-go/internal/cli"
+	"github.com/cisco-pxgrid/pxgrid/internal/cli"
 )
 
 func main() {

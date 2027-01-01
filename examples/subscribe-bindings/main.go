@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/einarnn/pxgrid-util-go/pubsub"
-	"github.com/einarnn/pxgrid-util-go/pxgrid"
+	"github.com/cisco-pxgrid/pxgrid"
+	"github.com/cisco-pxgrid/pxgrid/pubsub"
 )
 
 // Binding is one IP-SGT binding.

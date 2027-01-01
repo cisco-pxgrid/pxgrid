@@ -25,7 +25,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/einarnn/pxgrid-util-go/pxgrid"
+	"github.com/cisco-pxgrid/pxgrid"
 )
 
 const ancService = "com.cisco.ise.config.anc"

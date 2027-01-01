@@ -22,8 +22,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/einarnn/pxgrid-util-go/pubsub"
-	"github.com/einarnn/pxgrid-util-go/pxgrid"
+	"github.com/cisco-pxgrid/pxgrid"
+	"github.com/cisco-pxgrid/pxgrid/pubsub"
 )
 
 // Session holds the session fields this example prints; ISE sends many more.

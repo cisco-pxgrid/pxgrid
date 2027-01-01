@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/einarnn/pxgrid-util-go/internal/fakeise"
+	"github.com/cisco-pxgrid/pxgrid/internal/fakeise"
 )
 
 // syncBuffer is a bytes.Buffer safe for concurrent write and read.

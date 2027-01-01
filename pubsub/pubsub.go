@@ -19,7 +19,7 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/einarnn/pxgrid-util-go/stomp"
+	"github.com/cisco-pxgrid/pxgrid/stomp"
 )
 
 // Defaults applied by Dial when the corresponding Options field is zero.
