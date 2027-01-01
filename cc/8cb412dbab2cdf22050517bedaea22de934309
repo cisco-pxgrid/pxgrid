@@ -1,0 +1,19 @@
+go.mod
+  s_ff9266d4d6afa9::t_7f5105922f5678 21-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cc8cb412dbab2cdf22050517bedaea22de934309",
+  "prompts": {},
+  "sessions": {
+    "s_ff9266d4d6afa9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7050e39b-6e56-4f30-a08a-48a7c3949310",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
