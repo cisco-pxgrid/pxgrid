@@ -46,6 +46,9 @@ for {
 }
 ```
 
+Complete programs for sessions, TrustSec, SXP bindings, subscriptions and
+ANC are in [`examples/`](examples/).
+
 ## Building
 
 Requires Go 1.27+ and, optionally, [Task](https://taskfile.dev).
