@@ -1,0 +1,38 @@
+# Release builds of pxgridctl, run by .github/workflows/release.yml on v* tags.
+# Try locally with: task snapshot
+version: 2
+
+before:
+  hooks:
+    # License notices for Go and every linked module; shipped in each archive.
+    - sh scripts/third-party-licenses.sh third-party-licenses
+
+builds:
+  - id: pxgridctl
+    main: ./cmd/pxgridctl
+    binary: pxgridctl
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    # No -X version flags: built from a clean tagged checkout, Go records
+    # the tag in the build info, which is what pxgridctl --version reads.
+    ldflags: [-s -w]
+
+archives:
+  - name_template: "pxgridctl_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files: [LICENSE, README.md, third-party-licenses/**/*]
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: github-native
+
+release:
+  prerelease: auto # tags like v0.5.0-rc.1 become GitHub pre-releases

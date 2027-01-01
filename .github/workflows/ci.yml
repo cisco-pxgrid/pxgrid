@@ -55,6 +55,20 @@ jobs:
         with:
           version: v2.16.0
 
+  goreleaser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          version: v2.20.7
+          args: check
+      - name: third-party licenses
+        run: sh scripts/third-party-licenses.sh third-party-licenses
+
   vuln:
     runs-on: ubuntu-latest
     steps:

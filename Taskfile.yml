@@ -27,6 +27,11 @@ tasks:
     cmds:
       - go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run ./...
 
+  snapshot:
+    summary: Build release archives into dist/ without publishing (same GoReleaser as CI)
+    cmds:
+      - go run github.com/goreleaser/goreleaser/v2@v2.20.7 release --snapshot --clean
+
   vuln:
     summary: Scan for known vulnerabilities
     cmds:
