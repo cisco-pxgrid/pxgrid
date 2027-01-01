@@ -1,0 +1,24 @@
+internal/cli/subscribe.go
+  s_634a3ddb98ebc8::t_f9664191240747 96,178,186-187
+  s_634a3ddb98ebc8::t_557213cdf73776 86-90,92-95,109-124,126-127,129-131,144-146,148-159,166,168,171,184-185,188-201
+  s_634a3ddb98ebc8::t_81756cc0a93659 202
+internal/cli/cli_test.go
+  s_634a3ddb98ebc8::t_ca47a0995a8166 496,498,501-510
+  s_634a3ddb98ebc8::t_947c25e4841c78 532
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e32b9666ddb3356d814f885fd15458cdf35e89dc",
+  "prompts": {},
+  "sessions": {
+    "s_634a3ddb98ebc8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bfb5033-e2e6-40da-a5a4-552099502f22",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
