@@ -7,6 +7,9 @@ require (
 	github.com/jmespath/go-jmespath v0.4.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
+	// pkcs8 has no tagged releases. This commit (2026-12-29) was reviewed: it adds
+	// IV/ciphertext length checks (malformed keys error instead of panicking) plus
+	// CI-only changes. Review the upstream diff before bumping.
 	github.com/youmark/pkcs8 v0.0.0-20261229062344-9cfb1fd311db
 )
 
