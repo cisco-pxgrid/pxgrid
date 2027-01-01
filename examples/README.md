@@ -17,7 +17,7 @@ environment variables as `pxgridctl`:
 | [`session-query`](session-query/main.go) | `getSessions` with a JMESPath filter, `getSessionByIpAddress` |
 | [`trustsec-config`](trustsec-config/main.go) | security groups, SGACLs and the egress matrix, joined by ID |
 | [`sxp-bindings`](sxp-bindings/main.go) | IP-SGT bindings, filtered by SGT |
-| [`subscribe-sessions`](subscribe-sessions/main.go) | topic lookup, broker failover, filtered subscription, clean disconnect |
+| [`subscribe-sessions`](subscribe-sessions/main.go) | reconnecting subscription with broker failover, filter, clean disconnect |
 | [`subscribe-bindings`](subscribe-bindings/main.go) | IP-SGT binding change events |
 | [`anc`](anc/main.go) | ANC policies, endpoint status, apply and clear by MAC |
 

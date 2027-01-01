@@ -106,7 +106,7 @@ complete programs in [`examples/`](examples/).
 
 | Package | Purpose |
 |---|---|
-| `github.com/cisco-pxgrid/pxgrid` | Control-plane client: account activation/creation, service lookup/registration, access secrets, service REST queries, pubsub topic/broker discovery, TLS config (incl. encrypted PKCS#8 client keys), JMESPath filter validation |
+| `github.com/cisco-pxgrid/pxgrid` | Control-plane client: account activation/creation, service lookup/registration, access secrets, service REST queries, pubsub topic/broker discovery, reconnecting topic subscriptions, TLS config (incl. encrypted PKCS#8 client keys), JMESPath filter validation |
 | `github.com/cisco-pxgrid/pxgrid/pubsub` | STOMP-over-websocket client for pxGrid pubsub: connect, subscribe (with filter), send, keepalive |
 | `github.com/cisco-pxgrid/pxgrid/stomp` | STOMP 1.2 frame codec |
 
@@ -124,21 +124,30 @@ var sessions json.RawMessage
 err = c.Query(ctx, svc, "getSessions", pxgrid.QueryRequest{}, &sessions)
 
 topic, err := c.LookupTopic(ctx, "com.cisco.ise.session", "sessionTopic")
-brokers, err := c.Brokers(ctx, topic.PubSubService)
-conn, err := c.DialBroker(ctx, brokers[0], pubsub.Options{})
+sub, err := c.Subscribe(ctx, topic, pxgrid.SubscribeOptions{
+	Headers:     map[string]string{"filter": "state == 'STARTED'"},
+	OnReconnect: func(b pxgrid.Broker) { /* events were missed; re-sync */ },
+})
 defer func() {
 	// Bound the wait for the broker's DISCONNECT receipt.
 	dctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
 	defer cancel()
-	_ = conn.Disconnect(dctx)
+	_ = sub.Close(dctx)
 }()
-_, err = conn.Subscribe(ctx, topic.Destination, nil)
 for {
-	msg, err := conn.Read(ctx)
+	msg, err := sub.Read(ctx)
 	if err != nil { break }
 	fmt.Println(string(msg.Body))
 }
 ```
+
+`Client.Subscribe` reconnects by itself. If the broker connection fails,
+`Read` tries the brokers in turn with backoff, fetches a fresh access secret
+and subscribes again. pxGrid doesn't replay events, so anything published
+while disconnected is lost; `OnReconnect` tells you when to re-sync (for
+example with a REST query). A broker ERROR frame, such as a rejected filter,
+is not retried. For a single connection without reconnects, use
+`Client.DialBroker` and the `pubsub` package directly.
 
 Complete programs for sessions, TrustSec, SXP bindings, subscriptions and
 ANC are in [`examples/`](examples/).
@@ -214,7 +223,7 @@ export PXGRID_SERVER_CERT=~/ise-ca.pem
 | `system health \| performance` | `system/getHealths`, `getPerformances` | `system-query-all` |
 | `anc policies \| endpoints \| get \| apply \| clear \| create-policy \| delete-policy` | `config.anc/*` | `anc-policy` |
 | `anc apply-bulk --file F --policy P [--workers 20]` | `config.anc/applyEndpointByMacAddress` | `anc-policy --apply-anc-policy-by-mac-bulk` |
-| `subscribe --service S --topic T [--filter F] [--all] [--connect-only] [--dedup]` | pubsub | `px-subscribe` |
+| `subscribe --service S --topic T [--filter F] [--all] [--connect-only] [--dedup]` (reconnects if a broker fails) | pubsub | `px-subscribe` |
 | `publish --service S --topic T [--interval] [--count]` | `ServiceRegister` + pubsub | `px-publish` |
 
 `--filter` takes a JMESPath expression, which ISE (3.3+) evaluates against

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"sync"
 	"time"
 
@@ -42,6 +43,8 @@ interrupted. --topic is the topic's short name as listed in the service's
 properties (e.g. sessionTopic); see 'services lookup'.
 
 --all subscribes on every pubsub broker node instead of one picked at random.
+If a broker connection fails, subscribe reconnects (to another broker,
+unless --all) and logs a warning: events published meanwhile are lost.
 --dedup (sessionTopic only) prints each session event once, logging repeats
 of the same MAC, timestamp and content (e.g. from several brokers) to stderr.`,
 		Example: `  pxgridctl subscribe --service com.cisco.ise.session --topic sessionTopic \
@@ -83,12 +86,17 @@ func (a *app) runSubscribe(ctx context.Context, o subscribeOpts) error {
 	if o.dedup && (topic.Service != sessionService || topic.Name != "sessionTopic") {
 		return errors.New("--dedup only applies to com.cisco.ise.session sessionTopic")
 	}
-	brokers, err := c.Brokers(ctx, topic.PubSubService)
-	if err != nil {
-		return err
+	var brokers []pxgrid.Broker
+	if o.all || o.connectOnly {
+		if brokers, err = c.Brokers(ctx, topic.PubSubService); err != nil {
+			return err
+		}
 	}
-	if !o.all {
-		brokers = brokers[rand.IntN(len(brokers)):][:1] //nolint:gosec // load spreading, not security
+	if o.connectOnly {
+		if !o.all {
+			brokers = brokers[rand.IntN(len(brokers)):][:1] //nolint:gosec // load spreading, not security
+		}
+		return a.runAll(ctx, len(brokers), func(i int) error { return a.connectBroker(ctx, c, brokers[i], o.pingInterval) })
 	}
 
 	handle := func(_ pxgrid.Broker, f *stomp.Frame) {
@@ -101,21 +109,30 @@ func (a *app) runSubscribe(ctx context.Context, o subscribeOpts) error {
 		handle = func(b pxgrid.Broker, f *stomp.Frame) { a.dedupSessions(d, b, f.Body) }
 	}
 
+	// The brokers each subscription may use: one subscription on any of them
+	// (nil), failing over between them, or with --all one pinned to each.
+	pins := [][]pxgrid.Broker{nil}
+	if o.all {
+		pins = slices.Collect(slices.Chunk(brokers, 1))
+	}
+	return a.runAll(ctx, len(pins), func(i int) error { return a.subscribe(ctx, c, topic, pins[i], o, handle) })
+}
+
+// runAll runs fn(0) … fn(n-1) concurrently and joins their errors. Errors
+// caused by the interrupt itself are not failures, but one that failed
+// earlier still makes the run fail.
+func (a *app) runAll(ctx context.Context, n int, fn func(i int) error) error {
 	var wg sync.WaitGroup
-	errs := make([]error, len(brokers))
-	for i, b := range brokers {
+	errs := make([]error, n)
+	for i := range n {
 		wg.Go(func() {
-			if err := a.subscribeBroker(ctx, c, b, topic, o, handle); err != nil {
-				errs[i] = fmt.Errorf("broker %s: %w", b.NodeName, err)
-				if len(brokers) > 1 {
-					a.log.Error("subscription ended", "broker", b.NodeName, "err", err)
-				}
+			errs[i] = fn(i)
+			if errs[i] != nil && n > 1 {
+				a.log.Error("subscription ended", "err", errs[i])
 			}
 		})
 	}
 	wg.Wait()
-	// Errors caused by the interrupt itself are not failures, but a broker
-	// that failed earlier still makes the run fail.
 	for i, err := range errs {
 		if ctx.Err() != nil && errors.Is(err, context.Canceled) {
 			errs[i] = nil
@@ -124,41 +141,65 @@ func (a *app) runSubscribe(ctx context.Context, o subscribeOpts) error {
 	return errors.Join(errs...)
 }
 
-func (a *app) subscribeBroker(ctx context.Context, c *pxgrid.Client, b pxgrid.Broker, topic pxgrid.Topic,
+// subscribe subscribes via brokers (nil for any) and handles events until
+// ctx is done. The subscription reconnects by itself when a broker fails.
+func (a *app) subscribe(ctx context.Context, c *pxgrid.Client, topic pxgrid.Topic, brokers []pxgrid.Broker,
 	o subscribeOpts, handle func(pxgrid.Broker, *stomp.Frame)) error {
-	conn, err := c.DialBroker(ctx, b, pubsub.Options{PingInterval: o.pingInterval})
+	var hdr map[string]string
+	if o.filter != "" {
+		hdr = map[string]string{"filter": o.filter}
+	}
+	sub, err := c.Subscribe(ctx, topic, pxgrid.SubscribeOptions{
+		Headers: hdr,
+		Brokers: brokers,
+		PubSub:  pubsub.Options{PingInterval: o.pingInterval},
+		OnReconnect: func(b pxgrid.Broker) {
+			a.log.Warn("reconnected; events published while disconnected were lost", "broker", b.NodeName)
+		},
+	})
 	if err != nil {
 		return err
 	}
 	defer func() {
 		dctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
 		defer cancel()
-		_ = conn.Disconnect(dctx)
+		_ = sub.Close(dctx)
 	}()
+	a.log.Info("subscribed", "broker", sub.Broker().NodeName, "destination", topic.Destination)
 
-	if o.connectOnly {
-		a.log.Info("connected", "broker", b.NodeName, "url", conn.URL())
-	} else {
-		var hdr map[string]string
-		if o.filter != "" {
-			hdr = map[string]string{"filter": o.filter}
-		}
-		if _, err := conn.Subscribe(ctx, topic.Destination, hdr); err != nil {
-			return err
-		}
-		a.log.Info("subscribed", "broker", b.NodeName, "destination", topic.Destination)
-	}
 	for {
-		f, err := conn.Read(ctx)
+		f, err := sub.Read(ctx)
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil
 			}
 			return err
 		}
+		b := sub.Broker()
 		a.log.Debug("message received", "broker", b.NodeName, "bytes", len(f.Body))
 		handle(b, f)
 	}
+}
+
+// connectBroker connects to b without subscribing and stays connected until
+// ctx is done or the connection fails.
+func (a *app) connectBroker(ctx context.Context, c *pxgrid.Client, b pxgrid.Broker, ping time.Duration) error {
+	conn, err := c.DialBroker(ctx, b, pubsub.Options{PingInterval: ping})
+	if err != nil {
+		return fmt.Errorf("broker %s: %w", b.NodeName, err)
+	}
+	defer func() {
+		dctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+		defer cancel()
+		_ = conn.Disconnect(dctx)
+	}()
+	a.log.Info("connected", "broker", b.NodeName, "url", conn.URL())
+	// Not subscribed, so Read only returns when the connection ends.
+	_, err = conn.Read(ctx)
+	if ctx.Err() != nil {
+		return nil
+	}
+	return fmt.Errorf("broker %s: %w", b.NodeName, err)
 }
 
 // deduper remembers session event keys for a time window.

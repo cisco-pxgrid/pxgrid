@@ -493,15 +493,21 @@ func TestSubscribeBadTopic(t *testing.T) {
 	}
 }
 
-func TestSubscribeBrokerDropExitsWithError(t *testing.T) {
+func TestSubscribeBrokerDropReconnects(t *testing.T) {
 	ise := fakeise.New(t)
-	_, _, stop := startSubscribe(t, ise, "--service", "com.cisco.ise.session", "--topic", "sessionTopic")
+	out, errb, stop := startSubscribe(t, ise, "--service", "com.cisco.ise.session", "--topic", "sessionTopic")
 	ise.SubscriptionHeaders(t, sessionDest, 1)
 	ise.DropConnections()
-	// The command must end on its own; stop() only cancels if it hasn't.
-	time.Sleep(200 * time.Millisecond)
-	if err := stop(); err == nil {
-		t.Error("broker drop: subscribe returned nil, want error")
+	// Publish until the resubscribed command prints an event.
+	waitFor(t, func() bool {
+		ise.Publish(sessionDest, []byte(`{"sessions":[{"after":"drop"}]}`))
+		return strings.Contains(out.String(), `"after": "drop"`)
+	}, "event after reconnect")
+	if !strings.Contains(errb.String(), "events published while disconnected were lost") {
+		t.Errorf("no reconnect warning:\n%s", errb.String())
+	}
+	if err := stop(); err != nil {
+		t.Errorf("subscribe returned %v after cancel, want nil", err)
 	}
 }
 
@@ -523,6 +529,7 @@ func TestSubscribeAllDedup(t *testing.T) {
 	}
 	waitFor(t, func() bool { return strings.Contains(errb.String(), "duplicate session event") }, "duplicate log")
 	// Broker 2 failed to connect, so even an interrupted run must report failure.
+	waitFor(t, func() bool { return strings.Contains(errb.String(), "subscription ended") }, "broker 2 failure")
 	if err := stop(); err == nil || !strings.Contains(err.Error(), "ise-pubsub-ise-2") {
 		t.Errorf("partial broker failure hidden: err = %v", err)
 	}
