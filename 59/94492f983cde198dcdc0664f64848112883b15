@@ -1,0 +1,21 @@
+examples/subscribe-bindings/main.go
+  s_634a3ddb98ebc8::t_4653accb746f8a 57-64,73,75,78,81
+examples/subscribe-sessions/main.go
+  s_634a3ddb98ebc8::t_4653accb746f8a 59-71,80,82,85,88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5994492f983cde198dcdc0664f64848112883b15",
+  "prompts": {},
+  "sessions": {
+    "s_634a3ddb98ebc8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bfb5033-e2e6-40da-a5a4-552099502f22",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
