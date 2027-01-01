@@ -1,4 +1,4 @@
-# pxgrid-util-go
+# pxgrid
 
 Go library and CLI (`pxgridctl`) for Cisco ISE pxGrid 2.0, with functional parity with
 [cisco-pxgrid/python-advanced-examples](https://github.com/cisco-pxgrid/python-advanced-examples).
