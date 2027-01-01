@@ -130,8 +130,10 @@ returns the items for which the expression is true, so write
 matches nothing, and so do the examples in the Python README
 ([cisco-pxgrid/python-advanced-examples#5](https://github.com/cisco-pxgrid/python-advanced-examples/issues/5)).
 Number fields need JMESPath literals, e.g. ``tag == `10` ``. The expression is
-syntax-checked locally first; `--no-validate-filter` skips that check. ISE
-appeared to cap filtered REST results at 2048 items in testing.
+syntax-checked locally first with `go-jmespath`, which follows the spec
+strictly; if ISE accepts an extension that it rejects, `--no-validate-filter`
+skips the check. ISE appeared to cap filtered REST results at 2048 items in
+testing.
 
 ### Examples
 
@@ -163,6 +165,34 @@ Services → Settings. `account create` calls ERS on port 443, which presents IS
 default self-signed one) from the pxGrid certificate on 8910, so the `-s`
 file must contain both. Concatenating the PEM files works.
 
+## Known ISE behaviour
+
+Observed against a 3-node ISE deployment while testing this code. None of it
+is in the pxGrid docs; the library and CLI already handle the parts they can.
+
+- **TLS: connect by DNS name.** ISE's pxGrid certificate usually has DNS SANs
+  only, so connecting by IP fails verification. Trust ISE's internal CA chain
+  (`-s`), not one node's leaf certificate, or connections to other nodes fail,
+  such as the pubsub broker `subscribe` picks at random.
+- **STOMP headers are taken verbatim.** ISE's broker does not undo STOMP 1.2
+  header escaping, so an escaped `:` (`\c`) in a `filter` never matches.
+  `pubsub` therefore sends header values raw and rejects values containing
+  CR or LF.
+- **Filters only work on ISE's own topics.** On a custom topic (see
+  `publish`) ISE ignores the `filter` header and delivers everything.
+- **Activation is slow.** `AccountActivate` took about 4 s per call, so every
+  `pxgridctl` run and example starts with that delay.
+- **ANC.** Apply by MAC needs an endpoint ISE already knows; otherwise ISE
+  replies 404 "No existing association". By MAC, apply/clear answer `SUCCESS`
+  at once; by IP, ISE maps the IP to the session's MAC and answers `RUNNING`,
+  finishing asynchronously. The reply is
+  `{operationId, status, affectedEndpoints, uniqueId}`, where `uniqueId` is the MAC.
+- **SXP binding events arrive once per ISE node.** Every node running SXP
+  publishes its own copy of each change; the top-level `source` names the
+  node. De-duplicate on the binding if you need each change once.
+- **Session `ipAddresses` can contain empty strings**, e.g.
+  `["1.2.0.1", "", "2003:3002::2"]`.
+
 ## Generating a pxGrid client certificate in ISE
 
 1. Administration → pxGrid Services → Client Management → Certificates.
@@ -183,6 +213,12 @@ CI (`.github/workflows/ci.yml`) runs on every push and pull request. It runs
 `go mod tidy -diff`, gofmt, vet, golangci-lint, race tests with coverage, a
 STOMP fuzz pass, govulncheck, and cross-builds for linux/darwin/windows on
 amd64 and arm64.
+
+Library rules: every network call takes a `context.Context`; there is no
+mutable package state; the library logs only through `Config.Logger`
+(discarded by default), at Debug except for the Info notice while an account
+awaits approval; and it returns errors instead of exiting. The one panic is
+`stomp.New` with an odd number of header arguments, a programming error.
 
 All tests run against `internal/fakeise`, an in-process fake of the pxGrid
 control plane, the REST APIs, ERS, and the STOMP broker. See
