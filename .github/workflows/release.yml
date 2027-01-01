@@ -4,6 +4,12 @@ name: release
 on:
   push:
     tags: ["v*"]
+  # Retry a failed release of an existing tag (tags can't be moved or reused).
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release, e.g. v0.5.0
+        required: true
 
 permissions:
   contents: write # create the GitHub release and upload assets
@@ -14,6 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 0 # full history for the changelog
       - uses: actions/setup-go@v7
         with:
@@ -24,3 +31,6 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Release this tag even if others point at the same commit (say
+          # v0.5.0-rc.1 and v0.5.0); left alone, GoReleaser picks the rc.
+          GORELEASER_CURRENT_TAG: ${{ inputs.tag || github.ref_name }}
