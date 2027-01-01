@@ -1,0 +1,56 @@
+pubsub/pubsub_test.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 11-13
+cmd/pxgridctl/main.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 10
+internal/cli/cli_test.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 14
+internal/cli/publish.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 11-12
+internal/cli/subscribe.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 17-19
+go.mod
+  s_ff9266d4d6afa9::t_cc9d352173f35b 1
+examples/anc/main.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 28
+examples/session-query/main.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 25
+pubsub.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 1-108
+internal/cli/root.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 21
+client_test.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 1-305
+examples/sxp-bindings/main.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 24
+pubsub/pubsub.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 22
+examples/subscribe-bindings/main.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 22-23
+examples/subscribe-sessions/main.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 25-26
+README.md
+  s_ff9266d4d6afa9::t_42633de90da3c8 1,15-17
+  s_ff9266d4d6afa9::t_8b35c99faa8e22 64-65
+examples/trustsec-config/main.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 22
+internal/cli/query.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 12
+internal/fakeise/fakeise.go
+  s_ff9266d4d6afa9::t_cc9d352173f35b 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b1d7bc4663e60a3ed4bc630cd72b13fc15bc9306",
+  "prompts": {},
+  "sessions": {
+    "s_ff9266d4d6afa9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7050e39b-6e56-4f30-a08a-48a7c3949310",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Einar Nilsen-Nygaard <einarnn@gmail.com>"
+    }
+  }
+}
